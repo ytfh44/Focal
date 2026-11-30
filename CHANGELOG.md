@@ -50,6 +50,21 @@ and this project adheres to the
   `BinTree` shared-subterm encoding; conformance matrix gained the
   `XE` boundary row and the README boundary notes cite the verdict
   (roadmap M-2).
+- Recorded the M-3 decision ahead of its trigger: the heterogeneous
+  dissection residual `([b],[a])` — clowns (already transformed) left of
+  the hole, jokers (still raw) right, the `ListCtx` upgrade — is
+  formulated in `docs/research/M-3-dissection.md` with the test-side hole
+  focus `dissectF` and the left-to-right walk reconstructed by repeated
+  split/plug (`walkDissect = map`). New law-ids
+  `L-DIS-HOLE`/`L-DIS-SHIFT`/`L-DIS-WALK` in `docs/foundation.md` §3:
+  GP/PG/PP hold on the coherent diagonal `a ~ b` (every clause's side
+  condition reduces to the same diagonal), off it only the
+  decomposition/rebuild equations are statable; the boundary step is a
+  registered impossibility — no `Focusing` with residual `([b],[a])`
+  expresses it — so the walk is a state transition around `dissectF`.
+  Witnessed by eight `prop_dis_*` properties in the root suite (now 162);
+  nothing ships in `focal-core`; conformance matrix gained the dissection
+  row (roadmap M-3).
 
 ## 0.2.0.0 - 2026-10-20
 

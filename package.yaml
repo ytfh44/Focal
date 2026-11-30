@@ -15,6 +15,7 @@ extra-source-files:
 - docs/conformance.md
 - docs/research/M-1-multi-focus.md
 - docs/research/M-2-dag-quotient.md
+- docs/research/M-3-dissection.md
 
 synopsis:            "Explicit-residual focus: lenses, zippers, and evaluation contexts unified"
 category:            Data

@@ -195,7 +195,7 @@ The library's **only axiom** is **A-LENS**: every *lawful* instance satisfies, o
 
 ### Coverage
 
-The root suite has **154 QuickCheck properties** plus a doctest suite; the ten domain packages add their own law and contract suites (all CI-gated), and every law-id has witnesses — classification and per-instance verdicts in [docs/conformance.md](docs/conformance.md).
+The root suite has **162 QuickCheck properties** plus a doctest suite; the ten domain packages add their own law and contract suites (all CI-gated), and every law-id has witnesses — classification and per-instance verdicts in [docs/conformance.md](docs/conformance.md).
 
 ---
 

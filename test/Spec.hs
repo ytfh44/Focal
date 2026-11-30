@@ -255,6 +255,16 @@ tests = testGroup "Focal — Law & Contract Coverage (see docs/conformance.md)"
       , testProperty "L-XE-DIAG: diagonal PG re-splits to the replacement" prop_xe_diag_pg
       , testProperty "L-XE-DIAG: diagonal PP re-derives an equivalent residual" prop_xe_diag_pp
       ]
+  , testGroup "Heterogeneous dissection — type-changing residuals (ROADMAP M-3)"
+      [ testProperty "L-DIS-HOLE: diagonal GP (plug (split st) = st)" prop_dis_hole_gp
+      , testProperty "L-DIS-HOLE: diagonal PG (re-split recovers b)" prop_dis_hole_pg
+      , testProperty "L-DIS-HOLE: diagonal PP (plug c' b2 = plug c b2)" prop_dis_hole_pp
+      , testProperty "type-changing fragment: split/plug at a ≠ b" prop_dis_typechange
+      , testProperty "L-DIS-SHIFT: the step candidate violates GP" prop_dis_shift_gp
+      , testProperty "L-DIS-SHIFT: GP fails for every nonempty-joker state" prop_dis_shift_gp_all
+      , testProperty "L-DIS-WALK: stepOnce moves the hole right" prop_dis_step
+      , testProperty "L-DIS-WALK: walkDissect = map" prop_dis_walk
+      ]
   ]
 
 --------------------------------------------------------------------
@@ -2160,3 +2170,184 @@ prop_xe_diag_pp = forAll genBinWithDup $ \t ->
           t1      = plugF diagFocus c b1
           (_, c') = splitF diagFocus t1
       in plugF diagFocus c' b2 === plugF diagFocus c b2
+
+--------------------------------------------------------------------
+-- Heterogeneous dissection — type-changing residuals (ROADMAP M-3)
+--   Design note: docs/research/M-3-dissection.md.  Law-ids:
+--   L-DIS-HOLE / L-DIS-SHIFT / L-DIS-WALK (docs/foundation.md §3).
+--   Test-side only (§0.2/§0.8): 'dissectF' upgrades the homogeneous
+--   'ListCtx' residual @([a],[a])@ to the asymmetric dissection
+--   residual @([b],[a])@ — the elements left of the hole already
+--   transformed ("clowns"), the elements right still raw ("jokers").
+--   The boundary step is a state transition, not a lawful focus
+--   (L-DIS-SHIFT); the walk is reconstructed by repeated split/plug
+--   through 'dissectF' (L-DIS-WALK).
+--------------------------------------------------------------------
+
+-- | The dissection residual: the transformed prefix @([b])@ — clowns —
+--   and the untransformed suffix @([a])@ — jokers — with the hole at
+--   the boundary.  The heterogeneous upgrade of @ListCtx a = ([a],[a])@.
+type DissectCtx b a = ([b], [a])
+
+-- | The type-changing hole focus on a dissection state
+--   @([b], a, [a])@ — clown prefix, hole, joker suffix.  The residual
+--   is exactly 'DissectCtx': the hole itself is the focus, so plugging
+--   a @b@ changes the hole's type and @t ≁ s@ whenever @a ≠ b@.  The
+--   A-LENS clauses are therefore statable only on the coherent
+--   diagonal @a ~ b@ — the type-changing fragment of
+--   docs/foundation.md §3 — where all three hold.
+dissectF :: Focusing (DissectCtx b a) ([b], a, [a]) ([b], b, [a]) a b
+dissectF = Focusing
+  { splitF = \(bs, x, as) -> (x, (bs, as))
+  , plugF  = \(bs, as) y -> (bs, y, as)
+  }
+
+-- | Advance the dissection one joker to the right: the transformed
+--   hole joins the clown prefix and the next joker becomes the hole.
+--   NOT a 'Focusing' — L-DIS-SHIFT: off the diagonal @a ≠ b@ no total
+--   'splitF' over residual @([b],[a])@ exists (parametricity: the
+--   state @([], bh, [])@ offers only a @b@ and empty lists, no @a@),
+--   and on the diagonal @a ~ b@ GP fails for every state with
+--   non-empty jokers — the plug advances the boundary, so
+--   @plugF f c a ≠ s@ ('prop_dis_shift_gp_all'); a lawful focus's
+--   plug can only reinsert in place.  Total: 'Nothing' when no joker
+--   remains.
+shiftRight :: ([b], b, [a]) -> Maybe ([b], a, [a])
+shiftRight (bs, bh, a' : as) = Just (bs ++ [bh], a', as)
+shiftRight _                  = Nothing
+
+-- | One walk step: transform the hole through 'dissectF' ('overF' is
+--   split + plug), then shift the boundary right.
+stepOnce :: (a -> b) -> ([b], a, [a]) -> Maybe ([b], a, [a])
+stepOnce f st = shiftRight (overF dissectF f st)
+
+-- | Left-to-right traversal reconstructed by repeated split/plug:
+--   each joker is transformed exactly once — every step is an
+--   'overF dissectF f' round-trip plus the boundary shift.  The final
+--   state @(bs, h, [])@ has no successor; its hole is transformed by
+--   the same 'overF' and appended.  L-DIS-WALK: equals 'map'.
+walkDissect :: (a -> b) -> [a] -> [b]
+walkDissect _ [] = []
+walkDissect f (x : xs) = plugLast (go [] x xs)
+  where
+    go bs h []     = (bs, h, [])
+    go bs h (y:ys) = case stepOnce f (bs, h, y : ys) of
+                       Just (bs', h', ys') -> go bs' h' ys'
+                       Nothing             -> go (bs ++ [f h]) y ys
+    --   The jokers component is always @[]@ here by construction.
+    --   (Plain comment: a local binding cannot carry a Haddock.)
+    plugLast (bs, h, _) = bs ++ [f h]
+
+-- | Candidate step focus on the diagonal @a = b = Int@: split exposes
+--   the next joker and residualises @(clowns ++ [hole], rest)@, plug
+--   reinserts at the hole.  This is exactly the boundary advance — and
+--   it violates GP: @plugF (splitF s) (focus) ≠ s@, because the old
+--   hole moved into the prefix and the joker became the hole.
+stepCand :: Focusing (DissectCtx Int Int) ([Int], Int, [Int]) ([Int], Int, [Int]) Int Int
+stepCand = Focusing
+  { splitF = \(bs, x, as) -> case as of
+      (a' : as') -> (a', (bs ++ [x], as'))
+      []         -> (x, (bs, []))
+  , plugF  = \(pre, suf) h -> (pre, h, suf)
+  }
+
+--------------------------------------------------------------------
+-- L-DIS-HOLE — clause forms on the coherent diagonal (a ~ b)
+--------------------------------------------------------------------
+
+prop_dis_hole_gp :: [Int] -> Int -> [Int] -> Property
+prop_dis_hole_gp bs x as =
+  let f :: Focusing (DissectCtx Int Int) ([Int], Int, [Int]) ([Int], Int, [Int]) Int Int
+      f = dissectF
+      st = (bs, x, as)
+      (a0, c) = splitF f st
+  in plugF f c a0 === st
+
+prop_dis_hole_pg :: [Int] -> Int -> [Int] -> Int -> Property
+prop_dis_hole_pg bs x as b =
+  let f :: Focusing (DissectCtx Int Int) ([Int], Int, [Int]) ([Int], Int, [Int]) Int Int
+      f = dissectF
+      (_, c) = splitF f (bs, x, as)
+      t1 = plugF f c b
+      (a1, _) = splitF f t1
+  in a1 === b
+
+prop_dis_hole_pp :: [Int] -> Int -> [Int] -> Int -> Int -> Property
+prop_dis_hole_pp bs x as b1 b2 =
+  let f :: Focusing (DissectCtx Int Int) ([Int], Int, [Int]) ([Int], Int, [Int]) Int Int
+      f = dissectF
+      (_, c) = splitF f (bs, x, as)
+      t1 = plugF f c b1
+      (_, c') = splitF f t1
+  in plugF f c' b2 === plugF f c b2
+
+-- | The type-changing fragment at @a ≠ b@: no round-trip is statable
+--   (@t ≁ s@), so only the decomposition and rebuild equations are
+--   pinned — the asymmetric residual @([String],[Int])@ with a hole
+--   changing @Int → String@.
+prop_dis_typechange :: Property
+prop_dis_typechange = conjoin
+  [ splitF f (["a"], 3, [4, 5])
+      === (3, (["a"], [4, 5]))
+  , plugF f (["a"], [4, 5]) "z"
+      === (["a"], "z", [4, 5])
+  ]
+  where
+    f = dissectF :: Focusing (DissectCtx String Int) ([String], Int, [Int]) ([String], String, [Int]) Int String
+
+--------------------------------------------------------------------
+-- L-DIS-SHIFT — the boundary step is not a lawful focus
+--------------------------------------------------------------------
+
+-- | The natural step candidate fails GP concretely: on
+--   @([1],5,[6,7])@ its split yields focus @6@ with residual
+--   @([1,5],[7])@ and its plug rebuilds @([1,5],6,[7])@ — the
+--   advanced state, not the source.  A lawful focus must satisfy
+--   @plugF f c a == s@; advancing the boundary is exactly what GP
+--   forbids, so the walk's step lives outside A-LENS as a state
+--   transition ('shiftRight'), driven around 'dissectF'.
+prop_dis_shift_gp :: Property
+prop_dis_shift_gp =
+  let st = ([1], 5, [6, 7]) :: ([Int], Int, [Int])
+      (a0, c) = splitF stepCand st
+      rebuilt = plugF stepCand c a0
+  in counterexample (show (a0, c, rebuilt))
+       (rebuilt /= st && a0 == (6 :: Int) && c == ([1, 5], [7]))
+
+-- | The GP failure is universal on the diagonal: for every state
+--   @([b], x, y0 : rest)@ with non-empty jokers, 'stepCand' splits to
+--   the joker head @y0@ with residual @([b] ++ [x], rest)@ and plugs
+--   back to the advanced state @([b] ++ [x], y0, rest)@ — never the
+--   source, since the clown prefix grew by one and the hole changed.
+prop_dis_shift_gp_all :: [Int] -> Int -> Int -> [Int] -> Property
+prop_dis_shift_gp_all bs x y0 rest =
+  let st = (bs, x, y0 : rest) :: ([Int], Int, [Int])
+      (a0, c) = splitF stepCand st
+  in counterexample (show (a0, c, plugF stepCand c a0))
+       (plugF stepCand c a0 /= st)
+
+--------------------------------------------------------------------
+-- L-DIS-WALK — traversal reconstructed by repeated split/plug
+--------------------------------------------------------------------
+
+-- | One step transforms the hole and moves the boundary right: the
+--   clown prefix grows by exactly @f h@ and the next joker becomes
+--   the hole.  @y0 : rest@ keeps the jokers nonempty by construction.
+prop_dis_step :: [Int] -> Int -> Int -> [Int] -> Property
+prop_dis_step bs h y0 rest =
+  case stepOnce (* 2) (bs, h, y0 : rest) of
+    Nothing -> counterexample "nonempty jokers must step" False
+    Just (bs', h', ys') ->
+      counterexample (show (bs', h', ys'))
+        (bs' == bs ++ [2 * h] && h' == y0 && ys' == rest)
+
+-- | The whole traversal equals 'map': once at the same element type
+--   (generated function) and once across a type change
+--   (@Int → String@, also a generated function — the quantified
+--   values are the list and both functions).
+prop_dis_walk :: [Int] -> Fun Int Int -> Fun Int String -> Property
+prop_dis_walk xs fi fs =
+  conjoin
+    [ walkDissect (applyFun fi) xs === map (applyFun fi) xs
+    , walkDissect (applyFun fs) xs === map (applyFun fs) xs
+    ]
