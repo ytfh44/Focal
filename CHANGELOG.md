@@ -7,6 +7,64 @@ and this project adheres to the
 [Haskell Package Versioning Policy](https://pvp.haskell.org/).
 
 ## Unreleased
+- Added `focal-laws` (0.2.0.0, test support): the shared law combinators
+  for the frozen law-id vocabulary (`Focal.Laws`), consumed by the
+  `focal-syntax` and `focal-redex` test suites (roadmap 0f).
+- Recorded the single-`e` failure-channel policy as final for the 0.x
+  line: `composeE` requires both operands at the same `e`, callers
+  unify distinct errors onto a sum type themselves, and the M-5
+  trigger reopens the question (roadmap M-5; `docs/foundation.md` §3).
+- Recorded the M-6 decision ahead of its trigger: law commitment stays a
+  documented assume–guarantee obligation (no certificate wrapper around
+  `Focusing`); admission is discharged by the law-id-tagged witness suite
+  and the conformance matrix, and the question reopens only when a
+  consumer must accept only law-committed instances (roadmap M-6;
+  `docs/foundation.md` §2).
+- Recorded the M-1 decision ahead of its trigger: multi-focus residual
+  merge semantics are fixed in `docs/research/M-1-multi-focus.md` — the
+  list interval decomposition with `mergeTwo`/`plugMerged`/`mergeEdit` as
+  the test-side constructor (kept out of `focal-core`, ROADMAP §0.3);
+  new law-ids `L-MF-SPLIT`/`L-MF-MERGE`/`L-MF-EDIT`/`L-MF-REPLUG` in
+  `docs/foundation.md` §3, witnessed by seven `prop_mf_*` properties;
+  `mergeTwo` builds the merged residual from the two `ListCtx`s
+  themselves (no source re-split), disjoint edits commute through the
+  merge, and overlapping positions or inconsistent residuals report
+  `Left (MergeConflict …)` / `Left (ResidualMismatch …)`; the
+  rank/coend re-derivation shows merge is not a product of two
+  `Focusing`s — the two-focus coend with one merged residual collapses
+  to a paired Store, but no map from a pair of single-focus Stores to it
+  satisfies the two-focus laws (roadmap M-1).
+- Recorded the M-2 decision ahead of its trigger: the DAG
+  occurrence→vertex quotient (`XE` boundary) is a documented
+  impossibility — no vertex-quotient residual satisfies A-LENS, proved
+  in `docs/research/M-2-dag-quotient.md` §3 (the occurrence residuals
+  of one vertex are pairwise not putback-equivalent — incomparable
+  paths, each plug leaves the other occurrence untouched — so the
+  putback-equivalence quotient has one class per occurrence path,
+  never one class per vertex). The vertex-global focus exists
+  separately as the diagonal `Focusing` `diagFocus`, lawful on
+  `D = { Node u u }` with GP/PG/PP — a different `Focusing`, not a
+  quotient of occurrence residuals. New law-ids
+  `L-XE-OCC`/`L-XE-VERTEX`/`L-XE-DIAG` in `docs/foundation.md` §3,
+  witnessed by seven `prop_xe_*` properties on the test-side
+  `BinTree` shared-subterm encoding; conformance matrix gained the
+  `XE` boundary row and the README boundary notes cite the verdict
+  (roadmap M-2).
+- Recorded the M-3 decision ahead of its trigger: the heterogeneous
+  dissection residual `([b],[a])` — clowns (already transformed) left of
+  the hole, jokers (still raw) right, the `ListCtx` upgrade — is
+  formulated in `docs/research/M-3-dissection.md` with the test-side hole
+  focus `dissectF` and the left-to-right walk reconstructed by repeated
+  split/plug (`walkDissect = map`). New law-ids
+  `L-DIS-HOLE`/`L-DIS-SHIFT`/`L-DIS-WALK` in `docs/foundation.md` §3:
+  GP/PG/PP hold on the coherent diagonal `a ~ b` (every clause's side
+  condition reduces to the same diagonal), off it only the
+  decomposition/rebuild equations are statable; the boundary step is a
+  registered impossibility — no `Focusing` with residual `([b],[a])`
+  expresses it — so the walk is a state transition around `dissectF`.
+  Witnessed by eight `prop_dis_*` properties in the root suite (now 162);
+  nothing ships in `focal-core`; conformance matrix gained the dissection
+  row (roadmap M-3).
 
 ## 0.2.0.0 - 2026-10-20
 

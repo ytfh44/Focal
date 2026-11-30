@@ -1,0 +1,34 @@
+name:                focal-laws
+version:             0.2.0.0
+github:              "ytfh44/Focal"
+license:             BSD-3-Clause
+author:              "Yesod Yin"
+maintainer:          "ytfh44@gmail.com"
+copyright:           "2026 Yesod Yin"
+category:            Data
+
+synopsis:            "Law combinators for the frozen law-id vocabulary (test support)"
+description:         Please see the README on GitHub at
+                     <https://github.com/ytfh44/Focal#readme> for the full
+                     documentation, the law vocabulary, and the conformance matrix.
+
+dependencies:
+- base >= 4.16 && < 5
+
+ghc-options:
+- -Wall
+- -Wcompat
+- -Widentities
+- -Wincomplete-record-updates
+- -Wincomplete-uni-patterns
+- -Wmissing-export-lists
+- -Wmissing-home-modules
+- -Wpartial-fields
+- -Wredundant-constraints
+
+library:
+  source-dirs: src
+  exposed-modules:
+  - Focal.Laws
+  dependencies:
+  - focal-core

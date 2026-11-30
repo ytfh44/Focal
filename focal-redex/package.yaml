@@ -46,6 +46,7 @@ tests:
     - focal-redex
     - focal-core
     - focal-syntax
+    - focal-laws
     - tasty
     - tasty-quickcheck
     - QuickCheck

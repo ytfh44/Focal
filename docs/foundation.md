@@ -97,6 +97,26 @@ types forces a residual to have come from `splitF`. GP/PG/PP can therefore be
 assumed only for instances that declare themselves lawful and exhibit witnesses
 (`conformance.md`). Violations are caught per instance, never per type.
 
+**Law commitment is an assume–guarantee obligation (decision M-6).** Whether
+law commitment travels in types (a certificate wrapper around `Focusing`) or
+stays a documented obligation is decided for the 0.x line: it stays an
+assume–guarantee obligation. No in-repo consumer accepts a `Focusing` (or a
+`FocusingE`/`FocusingM`/`FocusingO` instance) from an untrusted source and
+relies on its laws — the domain layers accept concrete run/step/field
+replacements, not focusings, and every `Focusing` a package's public surface
+produces is constructed and witnessed by that package's own suite. The laws
+are extensional properties of residuals, which the types cannot certify:
+`Focusing`'s constructor is public and `plugF` receives no `s`, so a wrapper
+cannot certify the laws statically without proof-carrying residuals; a
+smart-constructor wrapper would certify only what the law tests already
+certify, and admission would still reduce to running those witnesses. Commitment is
+therefore discharged by the law-id-tagged witness suite and the conformance
+matrix (§1, `conformance.md`): an instance claims a law-id only where a
+witness is registered or a gap is named. Reopens only on the trigger: a
+consumer must accept only law-committed instances. If a wrapper is then
+adopted, it ships a trusted constructor and admission tests as ROADMAP M-6's
+Done ② requires.
+
 ### Independence witnesses
 
 Each clause can fail while the other two hold.
@@ -180,13 +200,23 @@ scheduled in `ROADMAP.md`.
 
 | law-id | Statement | Well-formed (mono) conditions | Obligation bearer | Witness |
 |---|---|---|---|---|
-| `L-GP` | `split f s ⟶ (a, c) ⇒ plug f c a ⟶ s` | `s ~ t`, `a ~ b` | Lawful instances (A-LENS clause 1) | 15 of 140: `prop_lgp_*` (8), partial `prop_lgpE_*` (3), effectful `prop_lgpM_*` (4); typed `prop_tm_gp` (in the `focal-syntax` suite); redex `prop_rd_plug`, `prop_rd_redexF_plug` (in the `focal-redex` suite) |
-| `L-PG` | `c ∈ R(f), plug f c b ⟶ t ⇒ split f t ⟶ (b, _)` | `s ~ t`, `a ~ b` | Lawful instances (clause 2) | 13 of 140: `prop_lpg_*` (7), partial `prop_lpgE_*` (2), effectful `prop_lpgM_*` (4); typed `prop_tm_path` (in the `focal-syntax` suite); redex `prop_rd_redexF_pg` (in the `focal-redex` suite); parser `prop_ps_rehit` (in the `focal-parser` suite) |
-| `L-PP` | `c ∈ R(f), plug f c b₁ ⟶ t, split f t ⟶ (_, c') ⇒ ∀b₂. plug f c' b₂ ⟶ plug f c b₂` | `s ~ t` | Lawful instances (clause 3) | 9 of 140: `prop_lpp_*` (5), partial `prop_lppE_*` (2), effectful `prop_lppM_*` (2) (one trivially-satisfied snapshot case, `prop_lpp_fromZip`); typed `prop_tm_pp` (in the `focal-syntax` suite); redex `prop_rd_redexF_pp` (in the `focal-redex` suite) |
-| `L-OVF` | `over f (g ∘ h) ⟶ over f g (over f h)`; derived from `L-PG` + `L-PP` (`L-GP` is not used) | — | Corollary (L3) | 6 of 140: `prop_lovf_*` (five instances — including the embedded lens pair — plus the partial success-prefix case) |
-| `L-NORM` | `fromVL ∘ toVL = normalize` (extensional); definitional, with content `toVL ∘ normalize = toVL` | `Focal`-level (residual hidden) | `Focal.Interop` (shipped) | 2 of 140: `prop_lnorm_*` |
-| `L-TVL` | `toVL (composeFocal f g) ≅ toVL f ∘ toVL g` (the interpretation functor's composition law, at the `Focal` level) | `Focal`-level | `Focal.Interop` (shipped) | 2 of 140: `prop_ltvl_*` |
-| definitional (L2) | `plugF (composeF f g) (c1,c2) x == plugF f c1 (plugF g c2 x)`; `idF`'s equations; `L-ASSOC`/`L-UNIT`: both sides expand to `plugF f c1 (plugF g c2 (plugF h c3 a))`, with `((c1,c2),c3) ≅ (c1,(c2,c3))` implemented as `flatten`/`unflatten` | — | `composeF`'s definition; no instance obligation | 9 of 140: `prop_lassoc_residual` pins the reassociation and the chain drivers `prop_lassoc_*`/`prop_lunit_*` pin the behaviour of the two chains — definitional, so they pin the definition rather than an instance obligation |
+| `L-GP` | `split f s ⟶ (a, c) ⇒ plug f c a ⟶ s` | `s ~ t`, `a ~ b` | Lawful instances (A-LENS clause 1) | 15 of 162: `prop_lgp_*` (8), partial `prop_lgpE_*` (3), effectful `prop_lgpM_*` (4); typed `prop_tm_gp` (in the `focal-syntax` suite); redex `prop_rd_plug`, `prop_rd_redexF_plug` (in the `focal-redex` suite) |
+| `L-PG` | `c ∈ R(f), plug f c b ⟶ t ⇒ split f t ⟶ (b, _)` | `s ~ t`, `a ~ b` | Lawful instances (clause 2) | 13 of 162: `prop_lpg_*` (7), partial `prop_lpgE_*` (2), effectful `prop_lpgM_*` (4); typed `prop_tm_path` (in the `focal-syntax` suite); redex `prop_rd_redexF_pg` (in the `focal-redex` suite); parser `prop_ps_rehit` (in the `focal-parser` suite) |
+| `L-PP` | `c ∈ R(f), plug f c b₁ ⟶ t, split f t ⟶ (_, c') ⇒ ∀b₂. plug f c' b₂ ⟶ plug f c b₂` | `s ~ t` | Lawful instances (clause 3) | 9 of 162: `prop_lpp_*` (5), partial `prop_lppE_*` (2), effectful `prop_lppM_*` (2) (one trivially-satisfied snapshot case, `prop_lpp_fromZip`); typed `prop_tm_pp` (in the `focal-syntax` suite); redex `prop_rd_redexF_pp` (in the `focal-redex` suite) |
+| `L-OVF` | `over f (g ∘ h) ⟶ over f g (over f h)`; derived from `L-PG` + `L-PP` (`L-GP` is not used) | — | Corollary (L3) | 6 of 162: `prop_lovf_*` (five instances — including the embedded lens pair — plus the partial success-prefix case) |
+| `L-NORM` | `fromVL ∘ toVL = normalize` (extensional); definitional, with content `toVL ∘ normalize = toVL` | `Focal`-level (residual hidden) | `Focal.Interop` (shipped) | 2 of 162: `prop_lnorm_*` |
+| `L-TVL` | `toVL (composeFocal f g) ≅ toVL f ∘ toVL g` (the interpretation functor's composition law, at the `Focal` level) | `Focal`-level | `Focal.Interop` (shipped) | 2 of 162: `prop_ltvl_*` |
+| definitional (L2) | `plugF (composeF f g) (c1,c2) x == plugF f c1 (plugF g c2 x)`; `idF`'s equations; `L-ASSOC`/`L-UNIT`: both sides expand to `plugF f c1 (plugF g c2 (plugF h c3 a))`, with `((c1,c2),c3) ≅ (c1,(c2,c3))` implemented as `flatten`/`unflatten` | — | `composeF`'s definition; no instance obligation | 9 of 162: `prop_lassoc_residual` pins the reassociation and the chain drivers `prop_lassoc_*`/`prop_lunit_*` pin the behaviour of the two chains — definitional, so they pin the definition rather than an instance obligation |
+| `L-MF-SPLIT` | two-focus GP + canonical order: `mergeTwo (i,cᵢ) (j,cⱼ) = Right m` (with `i ≠ j`, `cᵢ`,`cⱼ` consistent residuals of one source) ⇒ `plugMerged m (x_p,x_q) = xs`, `mcPos m` sorted `p < q`, and the `(xs0,xs1,xs2)` decomposition agrees with the single splits — the merged residual is checked against both single residuals (each single plug rebuilds `xs`, and plugging the original pair through `m` does too) | non-empty `xs`; `0 ≤ i,j < length xs`; `i ≠ j`; residuals consistent with one source | test-side merge constructor (`MergedCtx`, ROADMAP M-1; not shipped in `focal-core`, §0.3) | 1 of 162: `prop_mf_split_gp` |
+| `L-MF-MERGE` | conflict + consistency channel: `mergeTwo` returns `Left (MergeConflict i j)` exactly when the two positions are equal, `Left (ResidualMismatch …)` when the residuals are not splits of one common source, and `Right` with sorted `p < q` otherwise — overlap and inconsistency are reported, never silent last-writer-wins | same domain as `L-MF-SPLIT` | test-side merge constructor (ROADMAP M-1) | 3 of 162: `prop_mf_merge_disjoint`, `prop_mf_merge_conflict`, `prop_mf_merge_residual` |
+| `L-MF-EDIT` | commutation for independent edits: for `i ≠ j` in bounds, disjoint edits commute — merging `(i,cᵢ),(j,cⱼ)` with edits `(f,g)` equals merging `(j,cⱼ),(i,cᵢ)` with `(g,f)`, and both equal either sequential order of single-focus `editAt`; `mergeEdit` agrees with the sequential `editAt` pair | non-empty `xs`; `0 ≤ i,j < length xs`; `i ≠ j` | test-side merge constructor (ROADMAP M-1) | 2 of 162: `prop_mf_edit_commute`, `prop_mf_edit_at` |
+| `L-MF-REPLUG` | two-focus PP analogue: plugging `(b_p,b_q)` through `m`, re-merging the plugged list at `(p,q)`, and plugging `(b_p,b_q)` again re-derives a residual that plugs identically for any replacement pair — the merged plug is a function of the segments and the two focus slots only | `m ∈ image (mergeTwo)` (merged residuals come from `mergeTwo`) | test-side merge constructor (ROADMAP M-1) | 1 of 162: `prop_mf_replug` |
+| `L-XE-OCC` | occurrence residuals of one vertex are distinct and lawful: on a shared-subterm structure, two occurrence paths `p1 ≠ p2` of one vertex split to the same focus `a` with different residuals `c1 ≠ c2`, and each residual GP-rebuilds the source — occurrence focus is an ordinary `focusAt` instance, path-sensitive by construction | paths valid in the source (`focusAt` domain); vertex = structurally equal subtrees (value-tree encoding) | test-side occurrence operations on `BinTree` (`occSplit`/`occPlug`/`occPathsTo`/`plugAll`, ROADMAP M-2; not shipped in `focal-core`) | 2 of 162: `prop_xe_occ_split`, `prop_xe_occ_gp` |
+| `L-XE-VERTEX` | the vertex-quotient residual does not exist under A-LENS: the occurrence residuals of one vertex are pairwise not putback-equivalent (each rebuilds only its own occurrence, and the occurrence paths are incomparable, so the untouched occurrence differs), hence the putback-equivalence quotient of occurrence residuals has one class per occurrence path, never one class per vertex; witnessed by the three pairwise-distinct plugs through `p1`, `p2`, and `plugAll` for a fresh `b` — registered impossibility (`docs/research/M-2-dag-quotient.md` §3) | occurrence-sensitive source (a vertex with ≥ 2 occurrence paths); `b ≠` vertex value | test-side vertex operations (ROADMAP M-2) | 1 of 162: `prop_xe_vertex_diverges` |
+| `L-XE-DIAG` | the vertex-global focus exists as a *different* `Focusing`, not as a quotient: on the diagonal domain `D = { Node u u }` the diagonal focus `diagFocus` splits to the shared focus `u` with residual `(source, path set)` and plugs by writing the replacement at every path of the set — GP, PG and PP hold on `D`, and the diagonal residual is not putback-equivalent to either occurrence residual (`prop_xe_diag_notputback`); off `D` only GP is claimed | `D = { Node u u }` (value trees whose two children are equal); `b`, `b2` arbitrary | test-side diagonal focus `diagFocus` (ROADMAP M-2; not shipped in `focal-core`) | 4 of 162: `prop_xe_diag_notputback`, `prop_xe_diag_gp`, `prop_xe_diag_pg`, `prop_xe_diag_pp` |
+| `L-DIS-HOLE` | heterogeneous dissection hole focus: for `dissectF` with residual `([b],[a])` (clowns left of the hole already transformed, jokers right still raw — the `ListCtx` upgrade), the A-LENS clauses are statable exactly on the coherent diagonal `a ~ b`: GP needs `t ~ s` ∧ `b ~ a`, PG needs `t ~ s`, PP needs `t ~ s`, and `s = ([b],a,[a])`, `t = ([b],b,[a])` coincide iff `a ~ b`; off the diagonal only the decomposition (`splitF (bs,x,as) = (x,(bs,as))`) and rebuild (`plugF (bs,as) y = (bs,y,as)`) equations are statable — the item-33 type-changing fragment applied to the asymmetric residual | coherent diagonal `a ~ b` for GP/PG/PP; `c ∈ R(f)` for PG/PP | test-side `dissectF`/`DissectCtx` (ROADMAP M-3; not shipped in `focal-core`) | 4 of 162: `prop_dis_hole_gp`, `prop_dis_hole_pg`, `prop_dis_hole_pp`, `prop_dis_typechange` |
+| `L-DIS-SHIFT` | the boundary step is not a lawful focus: no total, lawful `Focusing` with residual `([b],[a])` expresses "push the transformed hole right" — off the diagonal no total `splitF` exists (parametricity: on `([], bh, [])` the only inputs are `bh :: b` and empty lists, and a polymorphic total function cannot produce an `a`; on non-empty jokers a `splitF` is definable but no A-LENS clause is statable there, `t ≁ s`), and on the diagonal GP fails for every state with non-empty jokers (`plugF f c a ≠ s`: `splitF` moves the old hole into the clown prefix at split time, so the plug advances the boundary and GP requires in-place replacement); the walk's step is a state transition (`shiftRight`) driven around `dissectF` — registered impossibility (`docs/research/M-3-dissection.md` §3.1) | jokers nonempty for a successor to exist | test-side `shiftRight`/`stepOnce`/`stepCand` (ROADMAP M-3) | 2 of 162: `prop_dis_shift_gp`, `prop_dis_shift_gp_all` |
+| `L-DIS-WALK` | left-to-right traversal reconstructed by repeated split/plug: iterating `stepOnce f = shiftRight . overF dissectF f` over the jokers and plugging the final hole yields `map f` — each element passes through one `dissectF` round-trip and `shiftRight` only moves computed values between residual slots | input list arbitrary (empty maps to `[]`) | test-side `walkDissect`/`stepOnce` (ROADMAP M-3) | 2 of 162: `prop_dis_step`, `prop_dis_walk` |
 
 `⟶` is the rung's arrow: `=` for `Focusing`, `Maybe` for `FocusingO`, `Either e`
 for `FocusingE`, `m` for `FocusingM`. `R(f)` is the residual image —
@@ -204,6 +234,64 @@ re-derived residual back to `c`.
 `L-NORM` and `L-TVL` are extensional by necessity: `Focal` hides `c`, and an
 existential in Haskell is not a quotient (§5). Any law needing the residual must
 be stated on `Focusing`.
+
+**Multi-focus merge (`L-MF-*`, ROADMAP M-1).** The four `L-MF-*` rows are the
+two-focus merge vocabulary for the list interval decomposition of
+`docs/research/M-1-multi-focus.md`: `mergeTwo` merges two single-focus
+residuals `(position, ListCtx)` — built from the residuals themselves,
+with no source re-split — into a canonical `MergedCtx` (sorted positions,
+three segments, two focus slots), reporting position overlap through
+`Left (MergeConflict …)` and residuals inconsistent with one source
+through `Left (ResidualMismatch …)`, rather than resolving either
+silently. The obligations are per-instance like A-LENS: the shipped
+witnesses cover the `elementF`/`elementAt` list residuals; the
+constructor is test-side (§0.3) and no `focal-core` API carries it.
+Commutation (`L-MF-EDIT`) is claimed only for disjoint positions — the
+independent-edits invariant — and merge is not a product of two
+`Focusing`s: the two-focus coend with one merged residual does collapse
+to a paired Store, but no map from a pair of single-focus Stores to it
+satisfies the two-focus laws (the re-derivation and a concrete
+counterexample are in the research note §5).
+
+**DAG boundary (`L-XE-*`, ROADMAP M-2).** The `XE` boundary — occurrence
+focus ≠ vertex focus for shared-subterm structures — is resolved as a
+registered impossibility, not a construction
+(`docs/research/M-2-dag-quotient.md`). On an occurrence-sensitive
+structure the occurrence residuals of one vertex are pairwise not
+putback-equivalent (`plugF f c1 · ≠ plugF f c2 ·`: the occurrence paths
+are incomparable — an occurrence of `u` cannot lie inside another — so
+each plug leaves the other occurrence untouched and the results differ
+there), hence no vertex residual can be putback-equivalent to both;
+the putback-equivalence quotient of occurrence residuals has one class
+per occurrence path, never one class per vertex. What exists is the
+putback-function quotient of §5 on one side and, on the other, the
+diagonal focus (`L-XE-DIAG`): a *separate* `Focusing` lawful on the
+sharing-preserving domain `D = { Node u u }` whose residual is the
+occurrence path set — GP, PG and PP hold there, and its residual is not
+putback-equivalent to any occurrence residual, so it is not obtained
+as a quotient of them. The positive half is unchanged: occurrence
+focus is lawful and path-sensitive (`L-XE-OCC`, the `focusAt`
+instance). The impossibility is scoped: a DAG type with explicit
+vertex identity is *expected* to carry a lawful vertex-indexed
+`Focusing` whose residual is not a quotient of occurrence residuals —
+an unwitnessed conjecture, since no such type ships in-repo (registered
+gap in the note §5).
+
+**Heterogeneous dissection (`L-DIS-*`, ROADMAP M-3).** The `ListCtx`
+upgrade is the asymmetric residual `([b],[a])` — clowns (already
+transformed) left of the hole, jokers (still raw) right — carried by the
+test-side hole focus `dissectF` on dissection states `([b],a,[a])`
+(`docs/research/M-3-dissection.md`). Because the state's source and
+target differ only in the hole's type, every clause's side condition
+reduces to the same diagonal `a ~ b`: GP/PG/PP hold there
+(`L-DIS-HOLE`, witnessed on `Int`), and off it only the decomposition
+and rebuild equations are statable — the item-33 type-changing fragment
+with no round-trip. The boundary step is *not* a lawful focus
+(`L-DIS-SHIFT`, a registered impossibility with two independent
+obstructions — `plugF` cannot be total off the diagonal, and on it GP
+fails because the plug advances the state): the left-to-right walk is a
+state transition (`shiftRight`) around `dissectF`, and reconstructing it
+by repeated split/plug yields `map` (`L-DIS-WALK`).
 
 **Rung instantiations.** The table is the only statement of the law shapes; each
 rung substitutes its arrow and adds one trait. `FocusingE e`: the laws are read
@@ -229,6 +317,17 @@ all `b2` (outcomes compared including `Left`); **OVF** — if
 unconditional forms are false (a failed write leaves no `c'`): pinned by
 `prop_discE_ppNeedsSuccess`, `prop_discE_uncondOVF`, and the wiring group
 `prop_scE_*`; the residual premise is pinned by `prop_discE_offImage`.
+
+**Mono error channel (`FocusingE`).** `composeE` requires both operands at the
+same `e`: heterogeneous error composition is outside its signature, and this
+single-`e` policy is final for the 0.x line (decision recorded 2026-11-30 in
+ROADMAP M-5). A caller that needs a wider channel unifies the errors itself by
+mapping each `FocusingE` onto a sum error type before composing — both legs
+are ordinary `Either e` values, so the mapping needs no library support, and a
+dedicated `mapErrorE` combinator is deliberately not shipped (no in-repo
+consumer). The policy reopens only on the M-5 trigger: an in-repo
+composition spanning two distinct error types that cannot be unified at a sum
+type by the caller.
 
 **Effectful rung (`FocusingM`).** With both legs in a monad `m`, the clauses
 read as Kleisli equations, with the table's residual premise: **GP** — on the
