@@ -5,7 +5,7 @@ module Main (main) where
 
 import Control.Exception (ErrorCall, evaluate, try)
 import Control.Monad.State (State, get, put, runState)
-import Data.List (isInfixOf, isPrefixOf)
+import Data.List (isInfixOf, isPrefixOf, isSuffixOf)
 import Data.Maybe (isNothing)
 import GHC.Generics (Rep1)
 import Test.Tasty
@@ -236,6 +236,15 @@ tests = testGroup "Focal — Law & Contract Coverage (see docs/conformance.md)"
       , testProperty "PG after a hit split" prop_opt_pg
       , testProperty "PP after a hit split" prop_opt_pp
       , testProperty "composed with an always-hit stage" prop_opt_compose
+      ]
+  , testGroup "Multi-focus merge — two-focus residuals (ROADMAP M-1)"
+      [ testProperty "L-MF-SPLIT: mergeTwo rebuilds xs with sorted positions" prop_mf_split_gp
+      , testProperty "L-MF-MERGE: distinct positions merge Right (p < q)" prop_mf_merge_disjoint
+      , testProperty "L-MF-MERGE: equal positions report MergeConflict" prop_mf_merge_conflict
+      , testProperty "L-MF-MERGE: inconsistent residuals report ResidualMismatch" prop_mf_merge_residual
+      , testProperty "L-MF-EDIT: disjoint edits commute through the merge" prop_mf_edit_commute
+      , testProperty "L-MF-EDIT: mergeEdit agrees with sequential editAt" prop_mf_edit_at
+      , testProperty "L-MF-REPLUG: re-merge after a plug plugs identically" prop_mf_replug
       ]
   ]
 
@@ -1620,3 +1629,339 @@ genOffTreePath = go []
                    then chooseInt (-1 - length kids, -1)
                    else chooseInt (length kids, length kids + 1)
           pure (reverse (bad : acc))
+
+--------------------------------------------------------------------
+-- Multi-focus merge — two-focus residuals (ROADMAP M-1)
+--   Design note: docs/research/M-1-multi-focus.md.  Law-ids:
+--   L-MF-SPLIT / L-MF-MERGE / L-MF-EDIT / L-MF-REPLUG
+--   (docs/foundation.md §3).  Test-side only (§0.3): nothing here is
+--   exported from focal-core.
+--------------------------------------------------------------------
+
+-- | Reports for 'mergeTwo', both through the return channel (never a
+--   silent resolution — the same discipline as Focal.Delta's reports):
+--
+--   * 'MergeConflict' — the two positions were equal, so the pair is
+--     not a two-focus decomposition.
+--   * 'ResidualMismatch' — the two residuals are not splits of one
+--     common source: their lengths or shared segments disagree, so no
+--     single list plugs both holes.  Distinct from 'MergeConflict',
+--     which is about position equality, not geometry.
+--
+--   Both carry the two positions as passed.
+data MergeError
+  = MergeConflict    !Int !Int
+  | ResidualMismatch !Int !Int
+  deriving (Eq, Show)
+
+-- | Canonical two-focus residual for a list: the interval decomposition
+--   @xs0 ++ [x_p] ++ xs1 ++ [x_q] ++ xs2@ with sorted positions @p < q@.
+--   @mcSegs@ are the three segments; @mcPos@ the sorted positions;
+--   @mcVals@ the two focus values in sorted order.
+data MergedCtx a = MergedCtx
+  { mcSegs :: !([a], [a], [a])
+  , mcPos  :: !(Int, Int)
+  , mcVals :: !(a, a)
+  } deriving (Eq, Show)
+
+-- | Merge two single-focus residuals @(position, ListCtx)@ into the
+--   canonical two-focus residual, building 'MergedCtx' from the two
+--   residuals themselves — no source re-split (a 'ListCtx' @(l, r)@
+--   at position @k@ is the one-hole context @l ++ [_] ++ r@ with
+--   @length l == k@, so its length @length l + length r + 1@ is
+--   determined but the hole's VALUE is not; the source itself cannot
+--   be recovered, and the residuals carry all the geometry).
+--
+--   For @i < j@ residuals of one source @xs@ satisfy @l_i = take i xs@,
+--   @l_j = take j xs@, @r_i = drop (i+1) xs@, @r_j = drop (j+1) xs@, so
+--   the deeper residual's prefix extends the shallower one's and its
+--   suffix is a suffix of the shallower one's.  'mergeTwo' sorts the
+--   positions, derives the distance @d = |j - i|@ from the prefix
+--   lengths, and reads the merged segments off the overlap:
+--   @xs0 = take p l_q@, @xs1 = take (d-1) (drop (p+1) r_p)@,
+--   @xs2 = drop d r_p@
+--
+--   Reports through the return channel: equal positions are
+--   'MergeConflict'; residuals that are not splits of one common
+--   source — detected by the overlap checks (@l_p@ a prefix of
+--   @l_q@, @r_q@ a suffix of @r_p@, the middle segment seen by both
+--   residuals agreeing, and the implied hole distance @d@ in bounds)
+--   — are 'ResidualMismatch'.
+mergeTwo :: Eq a => (Int, ListCtx a) -> (Int, ListCtx a)
+         -> Either MergeError (MergedCtx a)
+mergeTwo (i, ci) (j, cj)
+  | i == j    = Left (MergeConflict i j)
+  | otherwise =
+      let (l_i, r_i) = ci
+          (l_j, r_j) = cj
+          d0 = length l_j - length l_i
+          d  = if i < j then d0 else negate d0
+          (p, q) = if i < j then (i, j) else (j, i)
+          (l_p, r_p, l_q, r_q)
+            | i < j     = (l_i, r_i, l_j, r_j)
+            | otherwise = (l_j, r_j, l_i, r_i)
+          n = length l_p + length r_p + 1
+          -- with p the lower position: r_p = drop (p+1) xs, so the
+          -- hole at q is element (q-p-1) of r_p, the hole at p is
+          -- element p of l_q, and the middle segment is
+          -- take (q-p-1) r_p
+          checks = d <= 0 || d >= n
+                || length l_i + length r_i /= length l_j + length r_j
+                || length l_p /= p || length r_p /= n - p - 1
+                || length l_q /= q || length r_q /= n - q - 1
+                || not (isPrefixOf l_p l_q)
+                || not (isSuffixOf r_q r_p)
+                || drop (p + 1) l_q /= take (d - 1) r_p
+      in if checks
+           then Left (ResidualMismatch i j)
+           else case elemAt p l_q of
+                  Nothing -> Left (ResidualMismatch i j)
+                  Just xp -> case elemAt (q - p - 1) r_p of
+                    Nothing -> Left (ResidualMismatch i j)
+                    Just xq -> Right
+                      (MergedCtx (take p l_q, take (d - 1) r_p, drop d r_p)
+                                 (p, q) (xp, xq))
+
+-- | One plug for the merged residual: rebuild the whole from both
+--   replacement focuses.
+plugMerged :: MergedCtx a -> (a, a) -> [a]
+plugMerged m (bp, bq) =
+  let (xs0, xs1, xs2) = mcSegs m
+  in xs0 ++ [bp] ++ xs1 ++ [bq] ++ xs2
+
+-- | Total element lookup without a partial '!!': returns the element
+--   at an in-bounds index, 'Nothing' otherwise.  Used so no partial
+--   function appears on the merge path.
+elemAt :: Int -> [a] -> Maybe a
+elemAt k xs = case drop k xs of
+  (y : _) | k >= 0 -> Just y
+  _                -> Nothing
+
+-- | Apply one edit at one position — the single-focus update used to
+--   state 'L-MF-EDIT' against.  Total: an out-of-bounds index is a
+--   no-op (the merge properties only call it in bounds).
+editAt :: Int -> (a -> a) -> [a] -> [a]
+editAt i f xs =
+  case elemAt i xs of
+    Nothing -> xs
+    Just x  -> take i xs ++ [f x] ++ drop (i + 1) xs
+
+-- | The two-focus update: one edit per focus slot, applied in a single
+--   pass over the merged residual — edits are paired with the sorted
+--   positions @mcPos m@, not with the original argument order.
+mergeEdit :: MergedCtx a -> (a -> a, a -> a) -> [a]
+mergeEdit m (fp, fq) =
+  let (bp, bq) = (fp (fst (mcVals m)), fq (snd (mcVals m)))
+  in plugMerged m (bp, bq)
+
+-- | Two distinct in-bounds positions for a list of length >= 2.
+genTwoPos :: [a] -> Gen (Int, Int)
+genTwoPos xs = do
+  n <- chooseInt (0, length xs - 1)
+  k <- chooseInt (1, length xs - 1)
+  pure (n, (n + k) `mod` length xs)
+
+--------------------------------------------------------------------
+-- L-MF-SPLIT — two-focus GP + canonical order
+--------------------------------------------------------------------
+
+prop_mf_split_gp :: [Int] -> Property
+prop_mf_split_gp xs =
+  length xs >= 2 ==>
+    forAll (genTwoPos xs) $ \(i, j) ->
+      case (elementAt i xs, elementAt j xs) of
+        (Just f1, Just f2) ->
+          let (x1, c1) = splitF f1 xs
+              (x2, c2) = splitF f2 xs
+          in case mergeTwo (i, c1) (j, c2) of
+               Left _ -> property False
+               Right m ->
+                 let (xp, xq)    = mcVals m
+                     (p, q)      = mcPos m
+                     (l, mid, r) = mcSegs m
+                     -- the original pair ordered by sorted position:
+                     -- plugMerged's slots are (p, q), not (i, j)
+                     slotVals    = if p == i then (x1, x2) else (x2, x1)
+                 in property $ conjoin
+                      [ plugMerged m (xp, xq) === xs
+                      , property (p < q)
+                      , property ((p == i && q == j) || (p == j && q == i))
+                      , l ++ [xp] ++ mid ++ [xq] ++ r === xs
+                      , property ((x1 == xp && x2 == xq) || (x1 == xq && x2 == xp))
+                      -- the merged residual must agree with the two
+                      -- single residuals: plugging the single-focus
+                      -- values through either side rebuilds xs, and
+                      -- plugging the ORIGINAL pair (not just mcVals)
+                      -- through the merged residual does too
+                      , plugF f1 c1 x1 === xs
+                      , plugF f2 c2 x2 === xs
+                      , plugMerged m slotVals === xs
+                      ]
+        _ -> property True
+
+--------------------------------------------------------------------
+-- L-MF-MERGE — conflict + consistency channel
+--------------------------------------------------------------------
+
+prop_mf_merge_disjoint :: [Int] -> Property
+prop_mf_merge_disjoint xs =
+  length xs >= 2 ==>
+    forAll (genTwoPos xs) $ \(i, j) ->
+      case (elementAt i xs, elementAt j xs) of
+        (Just f1, Just f2) ->
+          let (_, c1) = splitF f1 xs
+              (_, c2) = splitF f2 xs
+          in case mergeTwo (i, c1) (j, c2) of
+               Left _ -> property False
+               Right m -> property $ case mcPos m of
+                 (p, q) -> p < q
+        _ -> property True
+
+prop_mf_merge_conflict :: [Int] -> Property
+prop_mf_merge_conflict xs =
+  not (null xs) ==>
+    forAll (chooseInt (0, length xs - 1)) $ \i ->
+      case elementAt i xs of
+        Nothing -> property False
+        Just f ->
+          let (_, c) = splitF f xs
+          in case mergeTwo (i, c) (i, c) of
+               Left (MergeConflict i1 i2) ->
+                 property $ i1 == i && i2 == i
+               Left (ResidualMismatch _ _) -> property False
+               Right _ -> property False
+
+-- | Residuals that are not splits of one common source must be
+--   reported, not silently merged.  Two deterministic counterexamples
+--   (different-length sources; shared segments that disagree) plus a
+--   generated mismatched pair: a genuine residual paired with one
+--   whose left segment has the wrong length for its claimed position.
+--   The third deterministic case is the middle-segment counterexample:
+--   prefix/suffix/length checks all pass, yet the middle segment as
+--   seen from the deeper residual (@[5]@) disagrees with the one seen
+--   from the shallower (@[7]@), so no common source exists.
+prop_mf_merge_residual :: [Int] -> Property
+prop_mf_merge_residual xs =
+  conjoin
+    [ case mergeTwo (0, ([] :: [Int], [9, 8, 7])) (1, ([0], [2, 3])) of
+        Left (ResidualMismatch _ _) -> property True
+        _ -> property False
+    , case mergeTwo (0, ([] :: [Int], [1, 2])) (2, ([0, 1, 2, 3, 4], [])) of
+        Left (ResidualMismatch _ _) -> property True
+        _ -> property False
+    , case mergeTwo (0, ([] :: [Int], [9, 5])) (2, ([0, 7], [])) of
+        Left (ResidualMismatch 0 2) -> property True
+        _ -> property False
+    , length xs >= 4 ==>
+        forAll (chooseInt (0, length xs - 2)) $ \i ->
+          case (elementAt i xs, elementAt (i + 1) xs) of
+            (Just f1, Just _) ->
+              let (_, c1) = splitF f1 xs
+                  -- cBad's left segment has length i, so it implies a
+                  -- hole at position i — not the claimed i + 1 —
+                  -- regardless of the element values in xs
+                  cBad = (replicate i (0 :: Int), drop (i + 1) xs)
+              in case mergeTwo (i, c1) (i + 1, cBad) of
+                   Left (ResidualMismatch _ _) -> property True
+                   _ -> property False
+            _ -> property True
+    ]
+
+--------------------------------------------------------------------
+-- L-MF-EDIT — commutation for independent edits
+--------------------------------------------------------------------
+
+prop_mf_edit_commute :: [Int] -> Property
+prop_mf_edit_commute xs =
+  length xs >= 2 ==>
+    forAll (genTwoPos xs) $ \(i, j) ->
+      case (elementAt i xs, elementAt j xs) of
+        (Just f1, Just f2) ->
+          let (_, c1) = splitF f1 xs
+              (_, c2) = splitF f2 xs
+          in forAll arbitrary $ \f ->
+               forAll arbitrary $ \g ->
+                 let fi = applyFun f :: Int -> Int
+                     gj = applyFun g :: Int -> Int
+                     -- mergeEdit takes edits in sorted-position order;
+                     -- each edit stays attached to its own position
+                     editsFor (p, _) = if p == i then (fi, gj) else (gj, fi)
+                 in case (mergeTwo (i, c1) (j, c2),
+                           mergeTwo (j, c2) (i, c1)) of
+                      (Right mIJ, Right mJI) ->
+                        let eIJ = editsFor (mcPos mIJ)
+                            eJI = editsFor (mcPos mJI)
+                            mergedIJ = mergeEdit mIJ eIJ
+                            mergedJI = mergeEdit mJI eJI
+                            -- both sequential orders of single-focus edits
+                            seqEdit  = editAt i fi . editAt j gj $ xs
+                            seqEdit' = editAt j gj . editAt i fi $ xs
+                        in property $ conjoin
+                             [ mergedIJ === mergedJI
+                             , mergedIJ === seqEdit
+                             , mergedIJ === seqEdit'
+                             ]
+                      _ -> property False
+        _ -> property True
+
+prop_mf_edit_at :: [Int] -> Property
+prop_mf_edit_at xs =
+  length xs >= 2 ==>
+    forAll (genTwoPos xs) $ \(i, j) ->
+      case (elementAt i xs, elementAt j xs) of
+        (Just f1, Just f2) ->
+          let (_, c1) = splitF f1 xs
+              (_, c2) = splitF f2 xs
+          in case mergeTwo (i, c1) (j, c2) of
+               Left _ -> property False
+               Right m ->
+                 let (p, q) = mcPos m
+                     -- each edit belongs to its own position: the edit at
+                     -- position k is (+1) when k == i and (*2) when k == j
+                     eFor k = if k == i then (+ 1) else (* 2)
+                     merged = mergeEdit m (eFor p, eFor q)
+                     seqEdit = editAt i (eFor i) . editAt j (eFor j) $ xs
+                 in property $ merged === seqEdit
+        _ -> property True
+
+--------------------------------------------------------------------
+-- L-MF-REPLUG — two-focus PP analogue
+--------------------------------------------------------------------
+
+prop_mf_replug :: [Int] -> Property
+prop_mf_replug xs =
+  length xs >= 2 ==>
+    forAll (genTwoPos xs) $ \(i, j) ->
+      forAll arbitrary $ \b1 ->
+        forAll arbitrary $ \b2 ->
+        -- an independently generated second replacement pair (PP's ∀b₂)
+        forAll arbitrary $ \(c3, c4) ->
+          case (elementAt i xs, elementAt j xs) of
+            (Just f1, Just f2) ->
+              let (_, c1) = splitF f1 xs
+                  (_, c2) = splitF f2 xs
+              in case mergeTwo (i, c1) (j, c2) of
+                   Left _ -> property False
+                   Right m ->
+                     let (p, q) = mcPos m
+                         -- plug genuinely NEW values at the two focus
+                         -- slots (ordered by sorted position), then
+                         -- re-merge the plugged list at the same
+                         -- positions and plug the SAME new values again
+                         (bp, bq) = if p == i then (b1, b2) else (b2, b1)
+                         plugged  = plugMerged m (bp, bq)
+                     in case (elementAt p plugged, elementAt q plugged) of
+                          (Just g1, Just g2) ->
+                            let (_, d1) = splitF g1 plugged
+                                (_, d2) = splitF g2 plugged
+                            in case mergeTwo (p, d1) (q, d2) of
+                                 Left _ -> property False
+                                 Right m' ->
+                                   property $ conjoin
+                                     [ mcVals m' === (bp, bq)
+                                     , plugMerged m' (bp, bq) === plugged
+                                     , plugMerged m' (c3 :: Int, c4) ===
+                                         plugMerged m (c3, c4)
+                                     ]
+                          _ -> property False
+            _ -> property True

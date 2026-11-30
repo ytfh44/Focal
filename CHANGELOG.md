@@ -20,6 +20,20 @@ and this project adheres to the
   and the conformance matrix, and the question reopens only when a
   consumer must accept only law-committed instances (roadmap M-6;
   `docs/foundation.md` §2).
+- Recorded the M-1 decision ahead of its trigger: multi-focus residual
+  merge semantics are fixed in `docs/research/M-1-multi-focus.md` — the
+  list interval decomposition with `mergeTwo`/`plugMerged`/`mergeEdit` as
+  the test-side constructor (kept out of `focal-core`, ROADMAP §0.3);
+  new law-ids `L-MF-SPLIT`/`L-MF-MERGE`/`L-MF-EDIT`/`L-MF-REPLUG` in
+  `docs/foundation.md` §3, witnessed by seven `prop_mf_*` properties;
+  `mergeTwo` builds the merged residual from the two `ListCtx`s
+  themselves (no source re-split), disjoint edits commute through the
+  merge, and overlapping positions or inconsistent residuals report
+  `Left (MergeConflict …)` / `Left (ResidualMismatch …)`; the
+  rank/coend re-derivation shows merge is not a product of two
+  `Focusing`s — the two-focus coend with one merged residual collapses
+  to a paired Store, but no map from a pair of single-focus Stores to it
+  satisfies the two-focus laws (roadmap M-1).
 
 ## 0.2.0.0 - 2026-10-20
 

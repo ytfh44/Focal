@@ -37,6 +37,7 @@ not an instance (projection).
 | `Focal.Parser` (`Grammar`, `parse`/`parseOne`, `parseAll` (pruned enumeration), `ambiguities`, `Selection`/`select`, `Forest` provenance, `focusForest`/`plugForest`, `Residual` (frame list + selection), `admits`, `reparseReport`) | ✓ | ✓ | ✓ | — | — | v1 domain is ambiguity-free; the selection coordinate is reported as absent when out of range (never clamped); the residual is a frame list (not a tree) carrying every ancestor's provenance, and it is sealed — `Residual`'s constructor is not exported, so a residual can only come from `focusForest` and its frames agree with its coordinate by construction, so the replacement laws (including the re-hit clause) hold over the whole plug domain; the derivation carries the expansion path: re-entering a kind at the same input position fails (no progress is possible), while a re-entry at a later position stays legal — so a cyclic grammar reports no parse instead of diverging, and a productive right-recursive grammar still parses; ambiguity (multi-alternative kinds) is detected and reported, never resolved; replacement-induced parse-set changes are computed by the local admission (`admits`, children only — the residual position is not re-derived) and reported with the remaining alternatives; `parseAll`'s enumeration is exact for non-nullable nonterminals (a nullable derivation is dropped, not looped); input discipline: the focus operation is `focusForest` — it depends on the selection coordinate and the forest, and on nothing else | `prop_ps_focus_roundtrip` (plug-after-focus rebuilds), `prop_ps_selection_preserved` (the residual's coordinate re-selects the replacement), `prop_ps_provenance_preserved` (ancestors survive; the new node's provenance is its own), `prop_ps_reparse_report` (the local admission plus the alternatives minus the claimed one), `prop_ps_ambiguity_multi` (both derivations of an ambiguous kind enumerated; the first alternative is the deterministic default), `prop_ps_nullable_divergence` (the documented nullable precondition, pinned), `prop_ps_rehit` (the re-hit clause over the whole plug domain), `prop_ps_cycle_terminates` (a cyclic grammar terminates with no parse), `prop_ps_recursive_grammar` (a productive right-recursive grammar parses) | parser layer over the sort-indexed language; the sealed residual makes the forest focus a lawful optional-rung instance (L-GP/L-PG/L-PP hold over the whole plug domain); laws are stated relative to the selection (C3); the provenance chain runs root-first, selected last; suite lives in the `focal-parser` package |
 | `Focal.Query` (`Table`, `Projection`/`project`, `ViewRow` provenance, `JoinWitness`, `joinView`, `Candidate`, `Policy`, `Putback`, `putbackRow`, `RelDelta`, `relPutback`) | — | — | — | — | — | projection provenance is the source row index (a v1 identity — base-table reordering or deletion moves it); the join witness carries a `Maybe` lookup row (no sentinels; unmatched rows pass through); the view-update policy is an ordered candidate list — zero candidates report the empty ambiguity, several report the ordered list, never a silent choice (C4 route); input discipline: the focus operation is `relPutback` — it depends on the write-back policy, the table, the view row, and the edited column and value, and on nothing else | `prop_rq_ok` (one candidate: the delta carries the row's provenance and the candidate's column/value), `prop_rq_ambiguous` (ordered ambiguity), `prop_rq_none` (empty ambiguity), `prop_rq_provenance` (the second view row targets its own source row) | relational layer over the sort-indexed language; suite lives in the `focal-query` package |
 | `Focal.Workflow` (`Workflow`, `Run`, `TransitionContext`, `splitRun`/`plugRun`, `Compensation`, `RollbackPlan`/`rollbackPlan`, `GateVerdict`/`validateGate`, `InvalidTransition`, `workflowPlug`) | — | — | — | — | — | a labelled transition system (static structure only, no liveness claims); the rollback plan composes declared compensators in reverse run order — a preorder span, not an inverse; uncompensated transitions are reported by name; the gate accepts exactly when every step is declared AND consecutive steps chain (each step's source is the previous step's target; a run may begin in any state — no initial state in v1), and reports the FIRST offending step with its index, never silently dropping it (validate-then-apply); the validated plug additionally requires the replacement to carry the focused transition's name (the re-hit premise) and then runs the gate — a name-changing replacement is rejected with the focus's index and the offered transition; input discipline: the focus operation is `workflowPlug` — it depends on the workflow, the transition context, and the replacement transition, and on nothing else | `prop_wf_accept` (a declared replacement is accepted with the plugged run), `prop_wf_reject` (an undeclared replacement reports its step and transition), `prop_wf_first_bad` (the gate reports the first offending step), `prop_wf_continuity` (consecutive steps must chain), `prop_wf_untouched` (a rejected replacement leaves the context validating), `prop_wf_plug_name_premise` (a name-changing replacement is rejected), `prop_wf_pg_name` (a name-preserving plug re-splits to the replacement) | workflow layer over the patch layer (C5 route); suite lives in the `focal-workflow` package |
+| `MergedCtx` (test-side two-focus merge, ROADMAP M-1: `mergeTwo`, `plugMerged`, `mergeEdit`) | — | — | — | — | — | list interval decomposition at two distinct indices; overlap is a return-channel `Left (MergeConflict …)` and residuals inconsistent with one source are a return-channel `Left (ResidualMismatch …)` — never silent last-writer-wins; `mergeTwo` builds the merged residual from the two `ListCtx`s themselves (a `ListCtx` determines the source length but not the hole's value, so no source re-split is possible); domain: non-empty list, both positions in bounds, `i ≠ j`, residuals consistent with one source | `prop_mf_split_gp` (L-MF-SPLIT), `prop_mf_merge_disjoint`, `prop_mf_merge_conflict`, `prop_mf_merge_residual` (L-MF-MERGE), `prop_mf_edit_commute`, `prop_mf_edit_at` (L-MF-EDIT), `prop_mf_replug` (L-MF-REPLUG) | research instance: design note `docs/research/M-1-multi-focus.md`; deliberately not shipped in `focal-core` (§0.3); witnesses live in the root suite |
 
 Verdict footnotes:
 
@@ -57,72 +58,72 @@ Verdict footnotes:
 
 ## Coverage honesty
 
-Reviewed property-by-property against the working tree (**140 properties**,
+Reviewed property-by-property against the working tree (**147 properties**,
 plus the doctest suite):
 
-- **L-GP: 15 of 140** (`prop_lgp_*` 8, partial `prop_lgpE_*` 3, effectful `prop_lgpM_*` 4).
-- **L-PG: 13 of 140** (`prop_lpg_*` 7, partial `prop_lpgE_*` 2, effectful `prop_lpgM_*` 4).
-- **L-PP: 9 of 140** (`prop_lpp_*` 5, partial `prop_lppE_*` 2, effectful `prop_lppM_*` 2;
+- **L-GP: 15 of 147** (`prop_lgp_*` 8, partial `prop_lgpE_*` 3, effectful `prop_lgpM_*` 4).
+- **L-PG: 13 of 147** (`prop_lpg_*` 7, partial `prop_lpgE_*` 2, effectful `prop_lpgM_*` 4).
+- **L-PP: 9 of 147** (`prop_lpp_*` 5, partial `prop_lppE_*` 2, effectful `prop_lppM_*` 2;
   one trivially-satisfied snapshot case, `prop_lpp_fromZip`).
-- **L-OVF: 6 of 140** (`prop_lovf_*` — five instances, including the embedded
+- **L-OVF: 6 of 147** (`prop_lovf_*` — five instances, including the embedded
   lens pair, plus the partial success-prefix case).
-- **L-ASSOC: 3 of 140** (`prop_lassoc_*`); **L-UNIT: 6 of 140** (`prop_lunit_*`).
-- **L-NORM: 2 of 140** (`prop_lnorm_*`); **L-TVL: 2 of 140** (`prop_ltvl_*`).
-- **Partial channel: 7 of 140** (`prop_scE_*`, `prop_embE_compose`,
+- **L-ASSOC: 3 of 147** (`prop_lassoc_*`); **L-UNIT: 6 of 147** (`prop_lunit_*`).
+- **L-NORM: 2 of 147** (`prop_lnorm_*`); **L-TVL: 2 of 147** (`prop_ltvl_*`).
+- **Partial channel: 7 of 147** (`prop_scE_*`, `prop_embE_compose`,
   `prop_storeE_roundtrip`, `prop_discE_*` — three discriminators).
-- **`elementE` contract: 7 of 140** (`prop_elementE_*`).
-- **Effectful rung (non-law): 13 of 140** (`prop_compM_*`, `prop_lunitM_*`,
+- **`elementE` contract: 7 of 147** (`prop_elementE_*`).
+- **Effectful rung (non-law): 13 of 147** (`prop_compM_*`, `prop_lunitM_*`,
   `prop_lassocM_*`, `prop_storeM_*`, `prop_embM*`, `prop_discM_*`).
-- **Residual shape: 2 of 140** (`prop_flatten_inverse`, `prop_unflatten_inverse`).
-- **Type-changing fragment: 5 of 140** (`prop_tc_*`).
-- **`focusAtE` contract: 5 of 140** (`prop_focusatE_*`).
-- **Navigation algebra: 7 of 140** (`prop_nav_*`).
-- **Generic derivation: 4 of 140** (`prop_gen_*`).
-- **Optional focus: 7 of 140** (six `prop_opt_*` plus `prop_discO_offImage`).
+- **Residual shape: 2 of 147** (`prop_flatten_inverse`, `prop_unflatten_inverse`).
+- **Type-changing fragment: 5 of 147** (`prop_tc_*`).
+- **`focusAtE` contract: 5 of 147** (`prop_focusatE_*`).
+- **Navigation algebra: 7 of 147** (`prop_nav_*`).
+- **Generic derivation: 4 of 147** (`prop_gen_*`).
+- **Optional focus: 7 of 147** (six `prop_opt_*` plus `prop_discO_offImage`).
 - **Typed syntax (focal-syntax suite): 8 properties** — three concrete plug
   regressions (`prop_stack_*`), the well-sorted round trip and the path and
   overwrite laws on the residual image (`prop_tm_gp`, `prop_tm_path`,
   `prop_tm_pp`), the off-image discriminator `prop_tm_offImage`, and the
   in-suite ill-sorted witness `prop_neg_sortMismatch` (module
   `focal-syntax/test/Negative.hs`, compiled with `-fdefer-type-errors`);
-  registered per package; the root total stays 140; the frozen vocabulary is
+  registered per package; the root total stays 147; the frozen vocabulary is
   exercised cross-package by the consistency suite below.
 - **Cross-package consistency (focal-consistency suite): 23 properties** — one
   group per frozen §3 law-id (`L-GP`, `L-PG`, `L-PP`, `L-OVF`, `L-ASSOC`,
   `L-UNIT`, `L-NORM`, `L-TVL`) plus the registered channel families and domain
   round trips, each witness running through a package's public surface (all
   ten packages covered); registered as its own package; the root total stays
-  140.
+  147.
 - **Redex loop (focal-redex suite): 20 properties** (`prop_rd_*`) — the
   decompose/plug/step trio on three term shapes, the `redexF` split and miss,
   and 7 laws (plug-after-decompose, progress, normalization, head step = beta,
   the redexF rebuild, the redexF re-hit and the redexF put-put equation — the
   last three over both focus sorts); registered per package; the root total
-  stays 140.
+  stays 147.
 - **Refactoring layer (focal-refactor suite): 11 properties** (`prop_rf_*`) —
   substitution identity, hit/non-hit equations, no-capture under a fresh
   binder, substitution-commutes-with-path (with `prop_rf_commute_needsPremise`
   pinning the frame-occurrence premise), the rename involution, the
   abstract-then-apply round trips, the operation round trips (eta-expansion,
   inline), and the global text offsets of the renderer; registered per
-  package; the root total stays 140.
+  package; the root total stays 147.
 - **Patch layer (focal-delta suite): 9 properties** (`prop_dl_*`) — patch-focus
   hits with evidence preservation, the zero-candidate equation,
   substitution-commutes-with-weakening, evidence travel, the edit-transport
   divergence boundary, the refusal of an edit at an already-claimed variable,
   and the refactoring-bridge round trips; registered per package; the root
-  total stays 140.
+  total stays 147.
 - **Incremental layer (focal-incremental suite): 4 properties** (`prop_inc_*`)
   — the clean branch reading through without consulting the seam, the
   recomputed branch using the caller-supplied seam, memo re-keying, and
-  fired-edge tracking; registered per package; the root total stays 140.
+  fired-edge tracking; registered per package; the root total stays 147.
 - **Form layer (focal-form suite): 9 properties** (`prop_fm_*`) — the
   validate-then-apply pipeline: valid edits apply by key, failures report
   the error with the residual, key overwrite, provenance-preserving
   re-validation, all-or-nothing form validation, the adopted value being
   stored, the duplicate model-key collision, the every-failure report (the
   validation failures first, then the collisions), and the collision's
-  residual; registered per package; the root total stays 140.
+  residual; registered per package; the root total stays 147.
 - **Parser layer (focal-parser suite): 9 properties** (`prop_ps_*`) — the
   forest focus: plug-after-focus rebuilds, the residual's coordinate
   re-selects the replacement, ancestor provenance survives, the reparse
@@ -131,18 +132,28 @@ plus the doctest suite):
   as the deterministic default, the documented nullable precondition
   pinned, the re-hit clause over the whole plug domain, a cyclic grammar
   terminating with no parse, and a productive right-recursive grammar
-  parsing; registered per package; the root total stays 140.
+  parsing; registered per package; the root total stays 147.
 - **Query layer (focal-query suite): 4 properties** (`prop_rq_*`) — the
   policy-ordered relational putback: one candidate applies with the row's
   provenance, several report the ordered ambiguity, zero reports the
   empty ambiguity, and provenance drives the delta's row; registered per
-  package; the root total stays 140.
+  package; the root total stays 147.
 - **Workflow layer (focal-workflow suite): 7 properties** (`prop_wf_*`) —
   the transition-validation plug: acceptance of declared replacements,
   rejection with the offending step, first-offending-step reporting, the
   chain-continuity check, the untouched-context guarantee, the name premise
   on the plug, and the name-carrying re-split; registered per package; the
-  root total stays 140.
+  root total stays 147.
+- **Multi-focus merge (roadmap M-1, root suite): 7 properties** (`prop_mf_*`) —
+  the test-side two-focus merge on the list interval decomposition:
+  rebuild-and-order with single-residual agreement
+  (`prop_mf_split_gp`, L-MF-SPLIT), the disjoint/conflict/consistency
+  channel (`prop_mf_merge_disjoint`, `prop_mf_merge_conflict`,
+  `prop_mf_merge_residual`, L-MF-MERGE), disjoint-edit commutation through
+  the merge and `mergeEdit`/`editAt` agreement
+  (`prop_mf_edit_commute`, `prop_mf_edit_at`, L-MF-EDIT), and the two-focus
+  PP analogue (`prop_mf_replug`, L-MF-REPLUG); registered per
+  `docs/research/M-1-multi-focus.md`; the root total stays 147.
 - The remaining 27 properties: 3 occurrence≠value positional-encoding checks, 5 zipper
   law/navigation tests, 2 snapshot contracts (`prop_contract_zip_*`),
   2 law discriminators (`prop_disc_*`), 8 `focusAt` tests, 3 `elementAt` tests,

@@ -200,13 +200,17 @@ scheduled in `ROADMAP.md`.
 
 | law-id | Statement | Well-formed (mono) conditions | Obligation bearer | Witness |
 |---|---|---|---|---|
-| `L-GP` | `split f s ⟶ (a, c) ⇒ plug f c a ⟶ s` | `s ~ t`, `a ~ b` | Lawful instances (A-LENS clause 1) | 15 of 140: `prop_lgp_*` (8), partial `prop_lgpE_*` (3), effectful `prop_lgpM_*` (4); typed `prop_tm_gp` (in the `focal-syntax` suite); redex `prop_rd_plug`, `prop_rd_redexF_plug` (in the `focal-redex` suite) |
-| `L-PG` | `c ∈ R(f), plug f c b ⟶ t ⇒ split f t ⟶ (b, _)` | `s ~ t`, `a ~ b` | Lawful instances (clause 2) | 13 of 140: `prop_lpg_*` (7), partial `prop_lpgE_*` (2), effectful `prop_lpgM_*` (4); typed `prop_tm_path` (in the `focal-syntax` suite); redex `prop_rd_redexF_pg` (in the `focal-redex` suite); parser `prop_ps_rehit` (in the `focal-parser` suite) |
-| `L-PP` | `c ∈ R(f), plug f c b₁ ⟶ t, split f t ⟶ (_, c') ⇒ ∀b₂. plug f c' b₂ ⟶ plug f c b₂` | `s ~ t` | Lawful instances (clause 3) | 9 of 140: `prop_lpp_*` (5), partial `prop_lppE_*` (2), effectful `prop_lppM_*` (2) (one trivially-satisfied snapshot case, `prop_lpp_fromZip`); typed `prop_tm_pp` (in the `focal-syntax` suite); redex `prop_rd_redexF_pp` (in the `focal-redex` suite) |
-| `L-OVF` | `over f (g ∘ h) ⟶ over f g (over f h)`; derived from `L-PG` + `L-PP` (`L-GP` is not used) | — | Corollary (L3) | 6 of 140: `prop_lovf_*` (five instances — including the embedded lens pair — plus the partial success-prefix case) |
-| `L-NORM` | `fromVL ∘ toVL = normalize` (extensional); definitional, with content `toVL ∘ normalize = toVL` | `Focal`-level (residual hidden) | `Focal.Interop` (shipped) | 2 of 140: `prop_lnorm_*` |
-| `L-TVL` | `toVL (composeFocal f g) ≅ toVL f ∘ toVL g` (the interpretation functor's composition law, at the `Focal` level) | `Focal`-level | `Focal.Interop` (shipped) | 2 of 140: `prop_ltvl_*` |
-| definitional (L2) | `plugF (composeF f g) (c1,c2) x == plugF f c1 (plugF g c2 x)`; `idF`'s equations; `L-ASSOC`/`L-UNIT`: both sides expand to `plugF f c1 (plugF g c2 (plugF h c3 a))`, with `((c1,c2),c3) ≅ (c1,(c2,c3))` implemented as `flatten`/`unflatten` | — | `composeF`'s definition; no instance obligation | 9 of 140: `prop_lassoc_residual` pins the reassociation and the chain drivers `prop_lassoc_*`/`prop_lunit_*` pin the behaviour of the two chains — definitional, so they pin the definition rather than an instance obligation |
+| `L-GP` | `split f s ⟶ (a, c) ⇒ plug f c a ⟶ s` | `s ~ t`, `a ~ b` | Lawful instances (A-LENS clause 1) | 15 of 147: `prop_lgp_*` (8), partial `prop_lgpE_*` (3), effectful `prop_lgpM_*` (4); typed `prop_tm_gp` (in the `focal-syntax` suite); redex `prop_rd_plug`, `prop_rd_redexF_plug` (in the `focal-redex` suite) |
+| `L-PG` | `c ∈ R(f), plug f c b ⟶ t ⇒ split f t ⟶ (b, _)` | `s ~ t`, `a ~ b` | Lawful instances (clause 2) | 13 of 147: `prop_lpg_*` (7), partial `prop_lpgE_*` (2), effectful `prop_lpgM_*` (4); typed `prop_tm_path` (in the `focal-syntax` suite); redex `prop_rd_redexF_pg` (in the `focal-redex` suite); parser `prop_ps_rehit` (in the `focal-parser` suite) |
+| `L-PP` | `c ∈ R(f), plug f c b₁ ⟶ t, split f t ⟶ (_, c') ⇒ ∀b₂. plug f c' b₂ ⟶ plug f c b₂` | `s ~ t` | Lawful instances (clause 3) | 9 of 147: `prop_lpp_*` (5), partial `prop_lppE_*` (2), effectful `prop_lppM_*` (2) (one trivially-satisfied snapshot case, `prop_lpp_fromZip`); typed `prop_tm_pp` (in the `focal-syntax` suite); redex `prop_rd_redexF_pp` (in the `focal-redex` suite) |
+| `L-OVF` | `over f (g ∘ h) ⟶ over f g (over f h)`; derived from `L-PG` + `L-PP` (`L-GP` is not used) | — | Corollary (L3) | 6 of 147: `prop_lovf_*` (five instances — including the embedded lens pair — plus the partial success-prefix case) |
+| `L-NORM` | `fromVL ∘ toVL = normalize` (extensional); definitional, with content `toVL ∘ normalize = toVL` | `Focal`-level (residual hidden) | `Focal.Interop` (shipped) | 2 of 147: `prop_lnorm_*` |
+| `L-TVL` | `toVL (composeFocal f g) ≅ toVL f ∘ toVL g` (the interpretation functor's composition law, at the `Focal` level) | `Focal`-level | `Focal.Interop` (shipped) | 2 of 147: `prop_ltvl_*` |
+| definitional (L2) | `plugF (composeF f g) (c1,c2) x == plugF f c1 (plugF g c2 x)`; `idF`'s equations; `L-ASSOC`/`L-UNIT`: both sides expand to `plugF f c1 (plugF g c2 (plugF h c3 a))`, with `((c1,c2),c3) ≅ (c1,(c2,c3))` implemented as `flatten`/`unflatten` | — | `composeF`'s definition; no instance obligation | 9 of 147: `prop_lassoc_residual` pins the reassociation and the chain drivers `prop_lassoc_*`/`prop_lunit_*` pin the behaviour of the two chains — definitional, so they pin the definition rather than an instance obligation |
+| `L-MF-SPLIT` | two-focus GP + canonical order: `mergeTwo (i,cᵢ) (j,cⱼ) = Right m` (with `i ≠ j`, `cᵢ`,`cⱼ` consistent residuals of one source) ⇒ `plugMerged m (x_p,x_q) = xs`, `mcPos m` sorted `p < q`, and the `(xs0,xs1,xs2)` decomposition agrees with the single splits — the merged residual is checked against both single residuals (each single plug rebuilds `xs`, and plugging the original pair through `m` does too) | non-empty `xs`; `0 ≤ i,j < length xs`; `i ≠ j`; residuals consistent with one source | test-side merge constructor (`MergedCtx`, ROADMAP M-1; not shipped in `focal-core`, §0.3) | 1 of 147: `prop_mf_split_gp` |
+| `L-MF-MERGE` | conflict + consistency channel: `mergeTwo` returns `Left (MergeConflict i j)` exactly when the two positions are equal, `Left (ResidualMismatch …)` when the residuals are not splits of one common source, and `Right` with sorted `p < q` otherwise — overlap and inconsistency are reported, never silent last-writer-wins | same domain as `L-MF-SPLIT` | test-side merge constructor (ROADMAP M-1) | 3 of 147: `prop_mf_merge_disjoint`, `prop_mf_merge_conflict`, `prop_mf_merge_residual` |
+| `L-MF-EDIT` | commutation for independent edits: for `i ≠ j` in bounds, disjoint edits commute — merging `(i,cᵢ),(j,cⱼ)` with edits `(f,g)` equals merging `(j,cⱼ),(i,cᵢ)` with `(g,f)`, and both equal either sequential order of single-focus `editAt`; `mergeEdit` agrees with the sequential `editAt` pair | non-empty `xs`; `0 ≤ i,j < length xs`; `i ≠ j` | test-side merge constructor (ROADMAP M-1) | 2 of 147: `prop_mf_edit_commute`, `prop_mf_edit_at` |
+| `L-MF-REPLUG` | two-focus PP analogue: plugging `(b_p,b_q)` through `m`, re-merging the plugged list at `(p,q)`, and plugging `(b_p,b_q)` again re-derives a residual that plugs identically for any replacement pair — the merged plug is a function of the segments and the two focus slots only | `m ∈ image (mergeTwo)` (merged residuals come from `mergeTwo`) | test-side merge constructor (ROADMAP M-1) | 1 of 147: `prop_mf_replug` |
 
 `⟶` is the rung's arrow: `=` for `Focusing`, `Maybe` for `FocusingO`, `Either e`
 for `FocusingE`, `m` for `FocusingM`. `R(f)` is the residual image —
@@ -224,6 +228,24 @@ re-derived residual back to `c`.
 `L-NORM` and `L-TVL` are extensional by necessity: `Focal` hides `c`, and an
 existential in Haskell is not a quotient (§5). Any law needing the residual must
 be stated on `Focusing`.
+
+**Multi-focus merge (`L-MF-*`, ROADMAP M-1).** The four `L-MF-*` rows are the
+two-focus merge vocabulary for the list interval decomposition of
+`docs/research/M-1-multi-focus.md`: `mergeTwo` merges two single-focus
+residuals `(position, ListCtx)` — built from the residuals themselves,
+with no source re-split — into a canonical `MergedCtx` (sorted positions,
+three segments, two focus slots), reporting position overlap through
+`Left (MergeConflict …)` and residuals inconsistent with one source
+through `Left (ResidualMismatch …)`, rather than resolving either
+silently. The obligations are per-instance like A-LENS: the shipped
+witnesses cover the `elementF`/`elementAt` list residuals; the
+constructor is test-side (§0.3) and no `focal-core` API carries it.
+Commutation (`L-MF-EDIT`) is claimed only for disjoint positions — the
+independent-edits invariant — and merge is not a product of two
+`Focusing`s: the two-focus coend with one merged residual does collapse
+to a paired Store, but no map from a pair of single-focus Stores to it
+satisfies the two-focus laws (the re-derivation and a concrete
+counterexample are in the research note §5).
 
 **Rung instantiations.** The table is the only statement of the law shapes; each
 rung substitutes its arrow and adds one trait. `FocusingE e`: the laws are read
