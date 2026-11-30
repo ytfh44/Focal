@@ -68,6 +68,7 @@ test-suite focal-redex-test
       QuickCheck
     , base >=4.16 && <5
     , focal-core
+    , focal-laws
     , focal-redex
     , focal-syntax
     , tasty

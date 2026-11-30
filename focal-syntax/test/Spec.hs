@@ -13,6 +13,7 @@ import Test.Tasty.QuickCheck (testProperty, (===))
 import Focal.Syntax (Ty(..), Tm(..), TyRep(..), exApp, exConst)
 import Focal.Syntax.Stack (Stack(..), plugStack, splitStack)
 import Negative (bad)
+import Focal.Laws (gpAt, ppAt)
 
 main :: IO ()
 main = defaultMain tests
@@ -82,17 +83,15 @@ genArr n = oneof
 --   the term.
 prop_tm_gp :: Property
 prop_tm_gp = conjoin
-  [ forAll genTmU (gpAt TyRepU)
-  , forAll genTmU (gpAt tyArr)
-  , forAll genTmArr (gpAt TyRepU)
-  , forAll genTmArr (gpAt tyArr)
+  [ forAll genTmU (gpStack TyRepU)
+  , forAll genTmU (gpStack tyArr)
+  , forAll genTmArr (gpStack TyRepU)
+  , forAll genTmArr (gpStack tyArr)
   ]
   where
     tyArr = TyRepArr TyRepU TyRepU
-    gpAt :: TyRep i -> Tm j -> Bool
-    gpAt ri t = case splitStack ri t of
-      Nothing     -> True
-      Just (a, c) -> plugStack c a == t
+    gpStack :: TyRep i -> Tm j -> Bool
+    gpStack ri t = gpAt (\s -> splitStack ri s) plugStack t
 
 -- | Path preservation on the residual image: a focus plugged at the split
 --   path re-splits to the same focus and context.
@@ -114,20 +113,16 @@ prop_tm_path = conjoin
 --   a write recovers the same context, so a later write behaves identically.
 prop_tm_pp :: Property
 prop_tm_pp = conjoin
-  [ forAll genTmU (ppAt TyRepU genTmU)
-  , forAll genTmU (ppAt tyArr genTmArr)
-  , forAll genTmArr (ppAt TyRepU genTmU)
-  , forAll genTmArr (ppAt tyArr genTmArr)
+  [ forAll genTmU (ppStack TyRepU genTmU)
+  , forAll genTmU (ppStack tyArr genTmArr)
+  , forAll genTmArr (ppStack TyRepU genTmU)
+  , forAll genTmArr (ppStack tyArr genTmArr)
   ]
   where
     tyArr = TyRepArr TyRepU TyRepU
-    ppAt :: TyRep i -> Gen (Tm i) -> Tm j -> Property
-    ppAt ri g t = case splitStack ri t of
-      Nothing     -> property True
-      Just (_, c) -> forAll g $ \b1 -> forAll g $ \b2 ->
-        case splitStack ri (plugStack c b1) of
-          Just (_, c') -> plugStack c' b2 === plugStack c b2
-          Nothing      -> property False
+    ppStack :: TyRep i -> Gen (Tm i) -> Tm j -> Property
+    ppStack ri g t = forAll g $ \b1 -> forAll g $ \b2 ->
+      ppAt (\s -> splitStack ri s) plugStack t b1 b2
 
 --------------------------------------------------------------------
 -- The negative witness and the off-image context

@@ -14,6 +14,7 @@ import Focal.Redex
   ( CBVRedex(..), Decomp(..), EvalCtx(..), Fin(..), Redex(..), Rm(..), Value(..)
   , decompose, plugEval, redexF, redexTerm, step, subst1, valueTerm
   )
+import Focal.Laws (gpAt)
 
 main :: IO ()
 main = defaultMain tests
@@ -120,13 +121,9 @@ prop_rd_redexF_split = splitO redexF tHead === Just (CBVBeta TyRepU (RVar FZ) VU
 --   redex body that the plug does not reproduce.
 prop_rd_redexF_plug :: Property
 prop_rd_redexF_plug = conjoin
-  [ forAll genU  gpAt
-  , forAll genArr gpAt
+  [ forAll genU  (gpAt (\t -> splitO redexF t) (\() r -> plugO redexF () r))
+  , forAll genArr (gpAt (\t -> splitO redexF t) (\() r -> plugO redexF () r))
   ]
-  where
-    gpAt t = case splitO redexF t of
-      Nothing     -> property True
-      Just (r, c) -> plugO redexF c r === t
 
 prop_rd_redexF_miss :: Property
 prop_rd_redexF_miss =

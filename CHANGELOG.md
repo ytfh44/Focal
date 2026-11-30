@@ -7,6 +7,9 @@ and this project adheres to the
 [Haskell Package Versioning Policy](https://pvp.haskell.org/).
 
 ## Unreleased
+- Added `focal-laws` (0.2.0.0, test support): the shared law combinators
+  for the frozen law-id vocabulary (`Focal.Laws`), consumed by the
+  `focal-syntax` and `focal-redex` test suites (roadmap 0f).
 
 ## 0.2.0.0 - 2026-10-20
 

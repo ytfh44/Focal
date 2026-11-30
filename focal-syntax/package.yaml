@@ -45,6 +45,7 @@ tests:
     dependencies:
     - focal-syntax
     - focal-core
+    - focal-laws
     - tasty
     - tasty-quickcheck
     - QuickCheck

@@ -60,8 +60,9 @@ Decision recorded 2026-10-15: `safeFocusAt` / `unsafeFocusAt` were retired in fa
 Depends on: 0a. Done = ① conversions implemented and tested extensionally ② L-NORM/L-TVL rows green. [x]
 
 0f. Promote `Focal.Laws`: extract the shared law combinators once a second in-repo consumer exists.
-Depends on: 0b, 0e. Done = ① ≥ 2 in-repo consumers of the shared combinators.
-Status: held — trigger not met; one in-repo consumer (`test/Spec.hs`).
+Depends on: 0b, 0e. Done = ① ≥ 2 in-repo consumers of the shared combinators. [x]
+Status: promoted — two in-repo consumers (`focal-syntax`, `focal-redex` test suites).
+Decision recorded 2026-11-30: `Focal.Laws` lives in the separate `focal-laws` package (test support; kept out of `focal-core` so the core library stays free of law-test combinators). Consumers: `focal-syntax` and `focal-redex` test suites use its `gpAt`/`ppAt` forms; `focal-core`'s own suite cannot consume the package (a test suite depending on a package that depends on the library would see two builds of `focal-core`), so it keeps local checks.
 
 0g. Enforcement: doctest gate in CI; law-id-tagged property output.
 Depends on: 0b, 0c. Done = ① CI fails on failing doctests ② test output prints law-id labels. [x]
