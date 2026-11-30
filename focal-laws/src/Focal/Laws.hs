@@ -206,9 +206,10 @@ ovfCheckE f s g h =
 
 -- | The effectful laws are Kleisli equations: the law is an equality of
 --   monadic computations, so 'gpCheckM' compares the whole 'm u' result
---   (effects included) while 'pgCheckM'/'pgCheckMFull' return the 'm
---   Bool' to be run — the consumer picks how to observe the monad (for
---   'State' the suite runs both initial states). The PG forms take the
+--   (effects included) while 'pgCheckM' returns the 'm Bool' to be run and
+--   'pgCheckMFull' takes the observation on @m@ — the consumer picks
+--   how to observe the monad (for 'State' the suite runs both initial
+--   states). The PG forms take the
 --   residual @c@ — the 'splitM' residual — because the law is stated on
 --   @c ∈ R(f)@.
 
@@ -231,14 +232,21 @@ pgCheckM p c b = do
   (a', _) <- splitM p t
   pure (a' == b)
 
--- | L-PG comparison form: the full observation of plugging @b@ through
---   @c@ — @(t, (a', c'), a')@ where @(a', c')@ is the 'splitM' of @t@ —
---   equals the same triple with the recovered focus replaced by @b@.
---   Stronger than 'pgCheckM': it also pins the rebuild and the re-split
---   residual @c'@.
-pgCheckMFull :: (Monad m, Eq x, Eq u, Eq c)
-             => FocusingM m c u u x x -> c -> x -> m Bool
-pgCheckMFull p c b = do
-  t <- plugM p c b
-  (a', c') <- splitM p t
-  pure ((t, (a', c'), a') == (t, (a', c'), b))
+-- | L-PG comparison form (the continuation form of the law): the two
+--   Kleisli computations
+--   @plugM p c b >>= \t -> splitM p t >>= \(a', c') -> pure (t, (a', c'), a')@
+--   and the same computation ending in @pure (t, (a', c'), b)@ are
+--   equal as computations, observed with the caller's equality on
+--   @m@ (plain '==' for 'Either'/'Writer'-like monads, a run over all
+--   initial states for 'State'). Unlike 'pgCheckM' this compares
+--   outside the monad, so it also pins the effects, the rebuild @t@,
+--   and the re-split residual @c'@ across both runs.
+pgCheckMFull :: Monad m
+             => (m (u, (x, c), x) -> m (u, (x, c), x) -> Bool)
+             -> FocusingM m c u u x x -> c -> x -> Bool
+pgCheckMFull eqM p c b = eqM (obs (\a' -> a')) (obs (const b))
+  where
+    obs k = do
+      t <- plugM p c b
+      (a', c') <- splitM p t
+      pure (t, (a', c'), k a')

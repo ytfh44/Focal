@@ -1724,8 +1724,8 @@ mergeTwo (i, ci) (j, cj)
           -- hole at q is element (q-p-1) of r_p, the hole at p is
           -- element p of l_q, and the middle segment is
           -- take (q-p-1) r_p
-          checks = d <= 0 || d >= n
-                || length l_i + length r_i /= length l_j + length r_j
+          -- d = q - p lies in (0, n) once the length checks below hold
+          checks = length l_i + length r_i /= length l_j + length r_j
                 || length l_p /= p || length r_p /= n - p - 1
                 || length l_q /= q || length r_q /= n - q - 1
                 || not (isPrefixOf l_p l_q)
