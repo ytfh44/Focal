@@ -10,6 +10,10 @@ and this project adheres to the
 - Added `focal-laws` (0.2.0.0, test support): the shared law combinators
   for the frozen law-id vocabulary (`Focal.Laws`), consumed by the
   `focal-syntax` and `focal-redex` test suites (roadmap 0f).
+- Recorded the single-`e` failure-channel policy as final for the 0.x
+  line: `composeE` requires both operands at the same `e`, callers
+  unify distinct errors onto a sum type themselves, and the M-5
+  trigger reopens the question (roadmap M-5; `docs/foundation.md` §3).
 
 ## 0.2.0.0 - 2026-10-20
 

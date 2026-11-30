@@ -230,6 +230,17 @@ unconditional forms are false (a failed write leaves no `c'`): pinned by
 `prop_discE_ppNeedsSuccess`, `prop_discE_uncondOVF`, and the wiring group
 `prop_scE_*`; the residual premise is pinned by `prop_discE_offImage`.
 
+**Mono error channel (`FocusingE`).** `composeE` requires both operands at the
+same `e`: heterogeneous error composition is outside its signature, and this
+single-`e` policy is final for the 0.x line (decision recorded 2026-11-30 in
+ROADMAP M-5). A caller that needs a wider channel unifies the errors itself by
+mapping each `FocusingE` onto a sum error type before composing — both legs
+are ordinary `Either e` values, so the mapping needs no library support, and a
+dedicated `mapErrorE` combinator is deliberately not shipped (no in-repo
+consumer). The policy reopens only on the M-5 trigger: an in-repo
+composition spanning two distinct error types that cannot be unified at a sum
+type by the caller.
+
 **Effectful rung (`FocusingM`).** With both legs in a monad `m`, the clauses
 read as Kleisli equations, with the table's residual premise: **GP** — on the
 success domain (when `splitM f s` succeeds), `splitM f s >>= \ (a, c) ->

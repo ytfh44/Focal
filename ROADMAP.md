@@ -235,6 +235,7 @@ Decision recorded 2026-10-16: single package `focal-core` (modules stay `Focal.*
 
 M-5. Heterogeneous error composition: allow `composeE` across distinct error types with origin-preserving injections (`e1 + e2`), or record the single-`e` policy as final.
 Depends on: —. Trigger: a composition spanning two distinct error types appears. Done = ① decision (injection API vs single-`e` policy) ② if adopted: origin-preservation witnesses + conformance row.
+Decision recorded 2026-11-30 (ahead of trigger): single-`e` policy recorded as final for the 0.x line — `composeE` keeps its same-`e` signature; heterogeneous composition is outside it. Every in-repo `composeE` site (all in the root suite) uses one error type; `Focal.Effectful.toEffectfulE` embeds per-instance without composing across error types; no `mapErrorE`/`firstE` helper is shipped because callers can unify errors onto a sum type themselves (both legs are ordinary `Either e` values) — recorded in `docs/foundation.md` §3 ("Mono error channel"). Reopens only on the trigger. [x]
 
 M-6. Law-committed instances (trusted construction): decide whether law commitment travels in types (a certificate wrapper around `Focusing`) or stays a documented assume–guarantee obligation.
 Depends on: —. Trigger: a consumer must accept only law-committed instances. Done = ① decision recorded in §2/§4 ② if a wrapper is adopted: trusted constructor + admission tests.
