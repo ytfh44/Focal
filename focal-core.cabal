@@ -22,6 +22,7 @@ extra-source-files:
     docs/foundation.md
     docs/conformance.md
     docs/research/M-1-multi-focus.md
+    docs/research/M-2-dag-quotient.md
 extra-doc-files:
     CHANGELOG.md
 

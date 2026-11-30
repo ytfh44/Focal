@@ -191,11 +191,11 @@ The library's **only axiom** is **A-LENS**: every *lawful* instance satisfies, o
 
 **Test families.** The suite is law-id tagged — `L-GP`, `L-PG`, `L-PP`, `L-OVF`, `L-ASSOC`, `L-UNIT`, `L-NORM`, `L-TVL` — plus their partial success-premise variants (`prop_*E_*`), contract groups (`focusAt`, `focusAtE`, `elementAt`, `elementE`, snapshot contracts, discriminators), the failure-channel wiring group (`FocusingE`), the effectful groups (`FocusingM`: laws, composition/embedding/store, discriminators), the navigation algebra (`prop_nav_*`), the generic-derivation group (`prop_gen_*`), the optional-focus group (`prop_opt_*`), and regression groups; per-instance witnesses are listed in the conformance matrix.
 
-**Boundary notes.** `XA` (type endpoints): deferred — requires indexed GADTs. `XC` (navigation normalization): discharged — frames record their selector (`childOf`), so path↔frame conversion decides the selector directly; no child enumeration. `XE` (sharing boundary): occurrence focus ≠ vertex focus for DAGs — documented boundary. `XF` (strategy externalization): no strategy in `plugF`, by design. `XG` (computability witness): `ZipTree` child selection defaults to `Int`; not yet exposed.
+**Boundary notes.** `XA` (type endpoints): deferred — requires indexed GADTs. `XC` (navigation normalization): discharged — frames record their selector (`childOf`), so path↔frame conversion decides the selector directly; no child enumeration. `XE` (sharing boundary): resolved as a registered impossibility plus a lawful diagonal focus — occurrence focus ≠ vertex focus for DAGs; no vertex-quotient residual satisfies A-LENS, and the vertex-global focus exists only as a separate `Focusing` on the diagonal domain `D = { Node u u }` (`docs/research/M-2-dag-quotient.md`, law-ids `L-XE-OCC`/`L-XE-VERTEX`/`L-XE-DIAG`). `XF` (strategy externalization): no strategy in `plugF`, by design. `XG` (computability witness): `ZipTree` child selection defaults to `Int`; not yet exposed.
 
 ### Coverage
 
-The root suite has **147 QuickCheck properties** plus a doctest suite; the ten domain packages add their own law and contract suites (all CI-gated), and every law-id has witnesses — classification and per-instance verdicts in [docs/conformance.md](docs/conformance.md).
+The root suite has **154 QuickCheck properties** plus a doctest suite; the ten domain packages add their own law and contract suites (all CI-gated), and every law-id has witnesses — classification and per-instance verdicts in [docs/conformance.md](docs/conformance.md).
 
 ---
 
@@ -324,7 +324,7 @@ Each of these is a genuine engineering problem that the Focal pattern can *struc
 
 ### The DAG boundary
 
-The Zipper module explicitly works only on trees where each reachable vertex has a unique root path. When sharing is introduced (DAGs, common subexpression elimination, database views with joins), different paths to the same focus produce different residuals. The quotient from "occurrence zipper" (path-indexed) to "vertex position" requires additional merge or disambiguation logic that is not part of the core Focal contract.
+The Zipper module explicitly works only on trees where each reachable vertex has a unique root path. When sharing is introduced (DAGs, common subexpression elimination, database views with joins), different paths to the same focus produce different residuals — and that is forced, not accidental: the occurrence residuals of one vertex are pairwise not putback-equivalent (the paths are incomparable, so each occurrence plug leaves the other untouched), hence the putback-equivalence quotient of occurrence residuals has one class per occurrence path, never one class per vertex, and no vertex-quotient residual can satisfy the laws (a documented impossibility with witnesses, `docs/research/M-2-dag-quotient.md`; conformance row `XE`). The quotient from "occurrence zipper" (path-indexed) to "vertex position" therefore does not exist under A-LENS. What does exist is the diagonal focus — a separate `Focusing`, lawful on the sharing-preserving domain `D = { Node u u }`, whose residual is the occurrence path set and whose putback writes the replacement at every occurrence (`L-XE-DIAG`); vertex-indexed focus on a general DAG would need a type with explicit vertex identity — a different interface, not a quotient of occurrence residuals (an unwitnessed conjecture; no such type ships in-repo).
 
 ---
 

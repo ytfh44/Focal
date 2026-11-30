@@ -246,6 +246,15 @@ tests = testGroup "Focal — Law & Contract Coverage (see docs/conformance.md)"
       , testProperty "L-MF-EDIT: mergeEdit agrees with sequential editAt" prop_mf_edit_at
       , testProperty "L-MF-REPLUG: re-merge after a plug plugs identically" prop_mf_replug
       ]
+  , testGroup "DAG occurrence→vertex quotient — XE boundary (ROADMAP M-2)"
+      [ testProperty "L-XE-OCC: two occurrence paths of one vertex split equal focus, distinct residuals" prop_xe_occ_split
+      , testProperty "L-XE-OCC: occurrence GP rebuilds through either residual" prop_xe_occ_gp
+      , testProperty "L-XE-VERTEX: occurrence plugs and the vertex-global plug are pairwise distinct" prop_xe_vertex_diverges
+      , testProperty "L-XE-DIAG: the diagonal residual is not putback-equivalent to an occurrence residual" prop_xe_diag_notputback
+      , testProperty "L-XE-DIAG: diagonal GP rebuilds the source" prop_xe_diag_gp
+      , testProperty "L-XE-DIAG: diagonal PG re-splits to the replacement" prop_xe_diag_pg
+      , testProperty "L-XE-DIAG: diagonal PP re-derives an equivalent residual" prop_xe_diag_pp
+      ]
   ]
 
 --------------------------------------------------------------------
@@ -1965,3 +1974,189 @@ prop_mf_replug xs =
                                      ]
                           _ -> property False
             _ -> property True
+
+--------------------------------------------------------------------
+-- DAG occurrence→vertex quotient — the XE boundary (ROADMAP M-2)
+--   Design note + impossibility: docs/research/M-2-dag-quotient.md.
+--   Law-ids: L-XE-OCC / L-XE-VERTEX / L-XE-DIAG (docs/foundation.md §3).
+--   Test-side only (§0.2/§0.8): BinTree value trees model sharing by
+--   structural equality — two occurrence paths reach the same vertex
+--   iff their subtrees are equal.  'occSplit'/'occPlug' wrap the
+--   shipped 'focusAt' instance; 'plugAll' is the vertex-global plug
+--   (every occurrence path) that no single residual can express;
+--   'diagFocus' is the separate diagonal Focusing lawful on the
+--   sharing-preserving domain D (trees @Node u u@), not a quotient
+--   of occurrence residuals.
+--------------------------------------------------------------------
+
+-- | Split at an occurrence path through the shipped dynamic focus.
+--   'Nothing' when the path is absent (generated paths are always valid).
+occSplit :: [BinChild] -> BinTree Int -> Maybe (BinTree Int, [BinFrame Int])
+occSplit p t = case focusAt p t of
+  Nothing -> Nothing
+  Just f  -> Just (splitF f t)
+
+-- | Plug a replacement through the residual of the occurrence at @p@ —
+--   the single-occurrence rebuild of 'focusAt'.
+occPlug :: [BinChild] -> BinTree Int -> BinTree Int -> BinTree Int
+occPlug p b t = case occSplit p t of
+  Nothing      -> t
+  Just (_, c)  -> rebuild b c
+
+-- | All occurrence paths whose subtree equals @target@.  A match is not
+--   descended into: a proper subterm cannot equal its whole, so the
+--   paths collected are exactly the occurrences of one vertex, and they
+--   are pairwise incomparable (no path is a prefix of another).
+occPathsTo :: BinTree Int -> BinTree Int -> [[BinChild]]
+occPathsTo target t = go [] [] t
+  where
+    go acc p sub
+      | sub == target = acc ++ [p]
+      | otherwise     = case sub of
+          Node l r -> go (go acc (p ++ [GoLeft]) l) (p ++ [GoRight]) r
+          _        -> acc
+
+-- | The vertex-global plug: rebuild with @b@ at *every* occurrence of
+--   the vertex @u@ — the putback a vertex-indexed residual would need.
+--   Sequential single-occurrence plugs; paths stay valid because each
+--   plug preserves the tree's shape and never touches the subtrees the
+--   remaining paths address.
+plugAll :: BinTree Int -> BinTree Int -> BinTree Int -> BinTree Int
+plugAll u b t = foldl (\t' p -> occPlug p b t') t (occPathsTo u t)
+
+-- | A fresh replacement for vertex @u@: a leaf whose label differs from
+--   every label @u@ can expose — @u@'s root label + 1 for leaves, @1@
+--   for nodes (a leaf never equals a node).
+freshFor :: BinTree Int -> BinTree Int
+freshFor (Leaf x)  = Leaf (x + 1)
+freshFor (Node _ _) = Leaf 1
+
+-- | L-XE-OCC: on @Node u u@ the two occurrence paths of the shared
+--   vertex split to the same focus @u@ with *different* residuals —
+--   occurrence focus is lawful and the residuals are not identified.
+prop_xe_occ_split :: Property
+prop_xe_occ_split = forAll genBinWithDup $ \t ->
+  case (occSplit [GoLeft] t, occSplit [GoRight] t) of
+    (Just (a1, c1), Just (a2, c2)) ->
+      property $ a1 == a2 && c1 /= c2
+    _ -> counterexample (show t) False
+
+-- | L-XE-OCC: GP through either occurrence residual — plugging the
+--   original focus back rebuilds the source through both paths.
+prop_xe_occ_gp :: Property
+prop_xe_occ_gp = forAll genBinWithDup $ \t ->
+  case (occSplit [GoLeft] t, occSplit [GoRight] t) of
+    (Just (a1, c1), Just (a2, c2)) ->
+      property $ rebuild a1 c1 == t && rebuild a2 c2 == t
+    _ -> counterexample (show t) False
+
+-- | L-XE-VERTEX (the impossibility, witnessed): for a fresh @b@, the
+--   plug through @p1@, the plug through @p2@, and the vertex-global
+--   plug are pairwise distinct — no single residual's putback equals
+--   both occurrence putbacks, so no vertex residual is putback-
+--   equivalent to an occurrence residual.
+prop_xe_vertex_diverges :: Property
+prop_xe_vertex_diverges = forAll genBinWithDup $ \t ->
+  case occSplit [GoLeft] t of
+    Nothing -> counterexample (show t) False
+    Just (u, _) ->
+      let b  = freshFor u
+          p1 = occPlug [GoLeft]  b t
+          p2 = occPlug [GoRight] b t
+          pv = plugAll u b t
+      in property $ p1 /= p2 && p1 /= pv && p2 /= pv
+
+-- | All occurrence paths whose subtree equals @target@, restricted to
+--   proper descendants of the root: the root itself is never recorded
+--   as an occurrence of a child vertex ('occPathsTo' does record the
+--   empty path when the whole tree equals @target@, which a
+--   child-occurrence residual must not carry).  On @Node u u@ the
+--   result is exactly @[GoLeft]@ and @[GoRight]@ — a proper subterm
+--   cannot equal its whole, so @u@ cannot occur inside itself and the
+--   two paths are incomparable.
+diagPaths :: BinTree Int -> BinTree Int -> [[BinChild]]
+diagPaths target t = filter (not . null) (occPathsTo target t)
+
+-- | Plug @b@ through a residual that is a set of occurrence paths:
+--   one single-occurrence plug per path, applied left to right.  Paths
+--   stay valid because each plug preserves the tree's shape and never
+--   touches the subtrees the remaining paths address; incomparable
+--   paths make the order irrelevant.
+plugPaths :: [[BinChild]] -> BinTree Int -> BinTree Int -> BinTree Int
+plugPaths paths b t = foldl (\t' p -> occPlug p b t') t paths
+
+-- | The diagonal focus — a DIFFERENT 'Focusing' from occurrence focus,
+--   lawful on the sharing-preserving domain @D = { Node u u }@ (all
+--   occurrences of the shared vertex equal, and nothing else in the
+--   tree).  'splitF' returns the shared focus @u@ and the residual
+--   @(source, path set)@: the occurrence paths of @u@, i.e. the
+--   vertex-global read.  'plugF' writes the replacement at *every*
+--   path of the stored set — the putback a vertex-indexed residual
+--   would need, which no occurrence residual provides (its putback
+--   writes at exactly one path).  Off @D@ the split is degenerate
+--   (focus = the whole tree, empty path set, plug = the identity on
+--   the stored source), so GP holds everywhere and PG/PP are claimed
+--   on @D@ only.  The residual is not putback-equivalent to any
+--   occurrence residual — 'prop_xe_diag_notputback' — so this focus
+--   is not obtained as a quotient of occurrence residuals
+--   (docs/research/M-2-dag-quotient.md §3).
+diagFocus :: Focusing (BinTree Int, [[BinChild]]) (BinTree Int) (BinTree Int) (BinTree Int) (BinTree Int)
+diagFocus = Focusing
+  { splitF = \t -> case t of
+      Node u v | u == v -> (u, (t, diagPaths u t))
+      _                 -> (t, (t, []))
+  , plugF  = \(src, paths) b -> plugPaths paths b src
+  }
+
+-- | L-XE-DIAG: the diagonal residual is not putback-equivalent to
+--   either occurrence residual.  For a fresh @b@ (never equal to @u@),
+--   the diagonal plug writes @b@ at *both* occurrence paths while each
+--   occurrence plug writes @b@ at exactly one — @Node b b@ vs
+--   @Node b u@ / @Node u b@.  (This is the divergence half of
+--   'prop_xe_vertex_diverges' read through 'diagFocus' rather than
+--   'plugAll': the diagonal plug uses the stored path set, not a
+--   recomputed one.)
+prop_xe_diag_notputback :: Property
+prop_xe_diag_notputback = forAll genBinWithDup $ \t ->
+  case (occSplit [GoLeft] t, occSplit [GoRight] t) of
+    (Just (u, _), Just _) ->
+      let b  = freshFor u
+          (_, c) = splitF diagFocus t
+          pd = plugF diagFocus c b
+      in property $ pd /= occPlug [GoLeft] b t && pd /= occPlug [GoRight] b t
+    _ -> counterexample (show t) False
+
+-- | L-XE-DIAG: GP on @D@ — plugging the split focus back through the
+--   diagonal residual rebuilds the source.
+prop_xe_diag_gp :: Property
+prop_xe_diag_gp = forAll genBinWithDup $ \t ->
+  let (a, c) = splitF diagFocus t
+  in plugF diagFocus c a === t
+
+-- | L-XE-DIAG: PG on @D@ — after the diagonal plug every occurrence
+--   holds @b@, so re-splitting reads @b@ as the focus (the residual
+--   premise holds: @c@ comes from the split).  @b@ is generated
+--   independently of the tree.
+prop_xe_diag_pg :: Property
+prop_xe_diag_pg = forAll genBinWithDup $ \t ->
+  forAll arbitrary $ \b ->
+    let (_, c) = splitF diagFocus t
+        t1 = plugF diagFocus c b
+    in case t1 of
+         Node _ _ ->
+           let (a', _) = splitF diagFocus t1
+           in a' === b
+         _ -> counterexample (show t1) False
+
+-- | L-XE-DIAG: PP on @D@ — the re-derived residual plugs identically.
+--   On @D@ the re-split of @Node b b@ yields the same path set
+--   @[GoLeft]@/@[GoRight]@, so both plugs write @b2@ at both
+--   occurrences.
+prop_xe_diag_pp :: Property
+prop_xe_diag_pp = forAll genBinWithDup $ \t ->
+  forAll arbitrary $ \b1 ->
+    forAll arbitrary $ \b2 ->
+      let (_, c)  = splitF diagFocus t
+          t1      = plugF diagFocus c b1
+          (_, c') = splitF diagFocus t1
+      in plugF diagFocus c' b2 === plugF diagFocus c b2

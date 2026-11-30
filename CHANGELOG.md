@@ -34,6 +34,22 @@ and this project adheres to the
   `Focusing`s — the two-focus coend with one merged residual collapses
   to a paired Store, but no map from a pair of single-focus Stores to it
   satisfies the two-focus laws (roadmap M-1).
+- Recorded the M-2 decision ahead of its trigger: the DAG
+  occurrence→vertex quotient (`XE` boundary) is a documented
+  impossibility — no vertex-quotient residual satisfies A-LENS, proved
+  in `docs/research/M-2-dag-quotient.md` §3 (the occurrence residuals
+  of one vertex are pairwise not putback-equivalent — incomparable
+  paths, each plug leaves the other occurrence untouched — so the
+  putback-equivalence quotient has one class per occurrence path,
+  never one class per vertex). The vertex-global focus exists
+  separately as the diagonal `Focusing` `diagFocus`, lawful on
+  `D = { Node u u }` with GP/PG/PP — a different `Focusing`, not a
+  quotient of occurrence residuals. New law-ids
+  `L-XE-OCC`/`L-XE-VERTEX`/`L-XE-DIAG` in `docs/foundation.md` §3,
+  witnessed by seven `prop_xe_*` properties on the test-side
+  `BinTree` shared-subterm encoding; conformance matrix gained the
+  `XE` boundary row and the README boundary notes cite the verdict
+  (roadmap M-2).
 
 ## 0.2.0.0 - 2026-10-20
 
