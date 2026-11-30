@@ -14,6 +14,12 @@ and this project adheres to the
   line: `composeE` requires both operands at the same `e`, callers
   unify distinct errors onto a sum type themselves, and the M-5
   trigger reopens the question (roadmap M-5; `docs/foundation.md` §3).
+- Recorded the M-6 decision ahead of its trigger: law commitment stays a
+  documented assume–guarantee obligation (no certificate wrapper around
+  `Focusing`); admission is discharged by the law-id-tagged witness suite
+  and the conformance matrix, and the question reopens only when a
+  consumer must accept only law-committed instances (roadmap M-6;
+  `docs/foundation.md` §2).
 
 ## 0.2.0.0 - 2026-10-20
 

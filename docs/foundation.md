@@ -97,6 +97,26 @@ types forces a residual to have come from `splitF`. GP/PG/PP can therefore be
 assumed only for instances that declare themselves lawful and exhibit witnesses
 (`conformance.md`). Violations are caught per instance, never per type.
 
+**Law commitment is an assume–guarantee obligation (decision M-6).** Whether
+law commitment travels in types (a certificate wrapper around `Focusing`) or
+stays a documented obligation is decided for the 0.x line: it stays an
+assume–guarantee obligation. No in-repo consumer accepts a `Focusing` (or a
+`FocusingE`/`FocusingM`/`FocusingO` instance) from an untrusted source and
+relies on its laws — the domain layers accept concrete run/step/field
+replacements, not focusings, and every `Focusing` a package's public surface
+produces is constructed and witnessed by that package's own suite. The laws
+are extensional properties of residuals, which the types cannot certify:
+`Focusing`'s constructor is public and `plugF` receives no `s`, so a wrapper
+cannot certify the laws statically without proof-carrying residuals; a
+smart-constructor wrapper would certify only what the law tests already
+certify, and admission would still reduce to running those witnesses. Commitment is
+therefore discharged by the law-id-tagged witness suite and the conformance
+matrix (§1, `conformance.md`): an instance claims a law-id only where a
+witness is registered or a gap is named. Reopens only on the trigger: a
+consumer must accept only law-committed instances. If a wrapper is then
+adopted, it ships a trusted constructor and admission tests as ROADMAP M-6's
+Done ② requires.
+
 ### Independence witnesses
 
 Each clause can fail while the other two hold.
